@@ -1,0 +1,50 @@
+# ---- Python / FastAPI backend ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- Environment / secrets ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+!debug.keystore
+
+# ---- Node / React Native (Expo) ----
+node_modules/
+.expo/
+.expo-shared/
+dist/
+web-build/
+*.log
+npm-debug.*
+yarn-error.*
+
+# ---- Android build artifacts ----
+mobile/android/app/build/
+mobile/android/build/
+mobile/android/.gradle/
+mobile/android/local.properties
+*.apk
+*.aab
+
+# ---- Databases / storage ----
+*.sqlite
+*.sqlite3
+*.db
+backend/storage/uploads/
+deploy/data/
+
+# ---- IDE / OS ----
+.DS_Store
+.idea/
+.vscode/
+*.swp
