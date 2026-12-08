@@ -1,0 +1,11 @@
+Alembic migrations for the Presenz PostgreSQL database.
+
+Usage (from the backend/ directory, with the app venv active and DB env vars set):
+
+    alembic upgrade head      # apply all migrations
+    alembic downgrade -1      # roll back one migration
+    alembic current           # show current revision
+    alembic history           # list migrations
+
+The database URL is taken from application settings (app/core/config.py), which read
+POSTGRES_* environment variables. No credentials are stored in alembic.ini.
