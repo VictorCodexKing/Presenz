@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Presenz — Attendance Admin</title>
+  <style>
+    :root {
+      --navy: #1b2a4a;
+      --navy-600: #243659;
+      --accent: #2a5bd7;
+      --green: #1c6b2e;
+      --red: #8a1c1c;
+      --amber: #8a5a00;
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --border: #dfe4ee;
+      --text: #1b2330;
+      --muted: #667;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header .brand { display: flex; align-items: baseline; gap: 10px; }
+    header h1 { font-size: 20px; margin: 0; font-weight: 700; letter-spacing: 0.3px; }
+    header .sub { font-size: 13px; color: #b9c4dd; }
+    header .who { font-size: 13px; color: #cfd8ec; }
+    main { max-width: 1040px; margin: 0 auto; padding: 24px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(20, 30, 60, 0.06);
+      padding: 24px;
+    }
+
+    /* Login */
+    .login-wrap { max-width: 400px; margin: 8vh auto 0; }
+    .login-wrap h2 { margin: 0 0 4px; color: var(--navy); }
+    .login-wrap p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+    input {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(42,91,215,0.12); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--navy); color: #fff; border: 0; border-radius: 8px;
+      padding: 11px 18px; font-size: 15px; font-weight: 600; cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn:hover { background: var(--navy-600); }
+    .btn:disabled { opacity: 0.6; cursor: default; }
+    .btn.secondary { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+    .btn.secondary:hover { background: #f0f3fa; }
+    .btn-row { display: flex; gap: 10px; margin-top: 20px; align-items: center; flex-wrap: wrap; }
+
+    .error { color: var(--red); font-size: 14px; margin-top: 12px; min-height: 18px; }
+    .hint { color: var(--muted); font-size: 12px; margin-top: 16px; line-height: 1.5; }
+    .hint code { background: #eef1f7; padding: 1px 5px; border-radius: 4px; }
+
+    /* Dashboard */
+    .toolbar {
+      display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .toolbar .field label { margin-top: 0; }
+    .toolbar .field input { width: 170px; }
+    .stats { display: flex; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+    .stat {
+      flex: 1; min-width: 150px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px;
+    }
+    .stat .n { font-size: 26px; font-weight: 700; color: var(--navy); }
+    .stat .l { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.4px; }
+    tbody tr:hover { background: #f8faff; }
+    .pill { display: inline-block; border-radius: 10px; padding: 2px 9px; font-size: 11px; font-weight: 700; color: #fff; }
+    .pill.ARRIVAL { background: var(--green); }
+    .pill.DEPARTURE { background: var(--navy); }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--muted); }
+    .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Presenz</h1>
+      <span class="sub">Attendance Admin</span>
+    </div>
+    <div id="whoami" class="who hidden">
+      <span id="whoami-text"></span>
+      &nbsp;·&nbsp;
+      <a id="logout" href="#" style="color:#cfd8ec;">Sign out</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- LOGIN VIEW -->
+    <section id="login-view" class="login-wrap">
+      <div class="card">
+        <h2>Sign in</h2>
+        <p>Admin access required to view attendance records.</p>
+        <form id="login-form">
+          <label for="identifier">Email or username</label>
+          <input id="identifier" type="text" autocomplete="username" value="admin@trinitytech.local" />
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" placeholder="Your password" />
+          <div class="btn-row">
+            <button class="btn" type="submit" id="login-btn">Sign in</button>
+          </div>
+          <div class="error" id="login-error"></div>
+        </form>
+        <div class="hint">
+          Demo admin (from the seed script): <code>admin@trinitytech.local</code> / <code>Admin#12345</code>.
+          Change these before any real use.
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD VIEW -->
+    <section id="dash-view" class="hidden">
+      <div class="stats" id="stats">
+        <div class="stat"><div class="n" id="stat-total">0</div><div class="l">Total records</div></div>
+        <div class="stat"><div class="n" id="stat-arrivals">0</div><div class="l">Arrivals</div></div>
+        <div class="stat"><div class="n" id="stat-departures">0</div><div class="l">Departures</div></div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div class="field">
+            <label for="from">From date</label>
+            <input id="from" type="date" />
+          </div>
+          <div class="field">
+            <label for="to">To date</label>
+            <input id="to" type="date" />
+          </div>
+          <button class="btn" id="refresh-btn">Apply</button>
+          <button class="btn secondary" id="csv-btn">Download CSV</button>
+        </div>
+        <div class="error" id="dash-error"></div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>When (UTC)</th>
+              <th>Type</th>
+              <th>User</th>
+              <th>Location</th>
+              <th>Accuracy</th>
+              <th>Dist. from office</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty hidden" id="empty">No attendance records for this range.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API = '/api/v1';
+    const store = {
+      get token() { return sessionStorage.getItem('presenz_token'); },
+      set token(v) { v ? sessionStorage.setItem('presenz_token', v) : sessionStorage.removeItem('presenz_token'); },
+      get who() { return sessionStorage.getItem('presenz_who'); },
+      set who(v) { v ? sessionStorage.setItem('presenz_who', v) : sessionStorage.removeItem('presenz_who'); },
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showDashboard() {
+      $('login-view').classList.add('hidden');
+      $('dash-view').classList.remove('hidden');
+      $('whoami').classList.remove('hidden');
+      $('whoami-text').textContent = store.who || '';
+      loadRecords();
+    }
+    function showLogin() {
+      $('dash-view').classList.add('hidden');
+      $('whoami').classList.add('hidden');
+      $('login-view').classList.remove('hidden');
+    }
+
+    // --- Login ---
+    $('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('login-error').textContent = '';
+      $('login-btn').disabled = true;
+      $('login-btn').textContent = 'Signing in…';
+      try {
+        const res = await fetch(`${API}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: $('identifier').value.trim(), password: $('password').value }),
+        });
+        if (!res.ok) {
+          $('login-error').textContent = res.status === 401 ? 'Invalid credentials.' : `Login failed (HTTP ${res.status}).`;
+          return;
+        }
+        const data = await res.json();
+        if (data.role !== 'admin') {
+          $('login-error').textContent = 'This account is not an admin. Use an admin login to view records.';
+          return;
+        }
+        store.token = data.access_token;
+        store.who = `${$('identifier').value.trim()} (${data.role})`;
+        showDashboard();
+      } catch (err) {
+        $('login-error').textContent = 'Could not reach the server. Is the backend running?';
+      } finally {
+        $('login-btn').disabled = false;
+        $('login-btn').textContent = 'Sign in';
+      }
+    });
+
+    $('logout').addEventListener('click', (e) => {
+      e.preventDefault();
+      store.token = null; store.who = null;
+      showLogin();
+    });
+
+    // --- Dashboard ---
+    $('refresh-btn').addEventListener('click', loadRecords);
+    $('csv-btn').addEventListener('click', downloadCsv);
+
+    function qs() {
+      const params = new URLSearchParams();
+      if ($('from').value) params.set('date_from', $('from').value);
+      if ($('to').value) params.set('date_to', $('to').value);
+      return params.toString();
+    }
+
+    async function loadRecords() {
+      $('dash-error').textContent = '';
+      const params = new URLSearchParams(qs());
+      params.set('fmt', 'json');
+      try {
+        const res = await fetch(`${API}/admin/export?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${store.token}` },
+        });
+        if (res.status === 401) { store.token = null; showLogin(); return; }
+        if (res.status === 403) { $('dash-error').textContent = 'Forbidden — admin access required.'; return; }
+        if (!res.ok) { $('dash-error').textContent = `Failed to load (HTTP ${res.status}).`; return; }
+        const records = await res.json();
+        renderRows(records);
+      } catch (err) {
+        $('dash-error').textContent = 'Could not reach the server.';
+      }
+    }
+
+    function renderRows(records) {
+      const tbody = $('rows');
+      tbody.innerHTML = '';
+      $('stat-total').textContent = records.length;
+      $('stat-arrivals').textContent = records.filter(r => r.event_type === 'ARRIVAL').length;
+      $('stat-departures').textContent = records.filter(r => r.event_type === 'DEPARTURE').length;
+
+      $('empty').classList.toggle('hidden', records.length !== 0);
+
+      for (const r of records) {
+        const tr = document.createElement('tr');
+        const when = new Date(r.event_timestamp).toLocaleString();
+        const dist = r.server_distance_m == null ? '—' : `${Math.round(r.server_distance_m)} m`;
+        tr.innerHTML = `
+          <td>${escapeHtml(when)}</td>
+          <td><span class="pill ${r.event_type}">${r.event_type}</span></td>
+          <td class="mono">${escapeHtml(String(r.user_id).slice(0, 8))}…</td>
+          <td class="mono">${r.gps_latitude.toFixed(5)}, ${r.gps_longitude.toFixed(5)}</td>
+          <td>±${Math.round(r.accuracy)} m</td>
+          <td>${dist}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function downloadCsv() {
+      const params = new URLSearchParams(qs());
+      params.set('fmt', 'csv');
+      try {
+        const res = await fetch(`${API}/admin/export?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${store.token}` },
+        });
+        if (!res.ok) { $('dash-error').textContent = `CSV download failed (HTTP ${res.status}).`; return; }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `attendance_export.csv`;
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        $('dash-error').textContent = 'CSV download failed — could not reach the server.';
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // Auto-resume if a token is already in this tab.
+    if (store.token) showDashboard(); else showLogin();
+  </script>
+</body>
+</html>

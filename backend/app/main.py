@@ -1,8 +1,13 @@
 """FastAPI application factory and router mounting."""
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 
 from app.core.config import settings
 from app.routers import admin, attendance, auth, geofence
+
+WEB_DIR = Path(__file__).resolve().parent / "web"
 
 
 def create_app() -> FastAPI:
@@ -15,6 +20,11 @@ def create_app() -> FastAPI:
     @app.get("/health", tags=["health"])
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    # Web admin dashboard (static single-page app) served at the root.
+    @app.get("/", include_in_schema=False)
+    def web_root() -> FileResponse:
+        return FileResponse(WEB_DIR / "index.html")
 
     prefix = settings.api_v1_prefix
     app.include_router(auth.router, prefix=prefix)
