@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "Presenz Attendance",
+    "slug": "presenz-attendance",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": false,
+    "assetBundlePatterns": ["**/*"],
+    "android": {
+      "package": "my.trinitytech.presenz",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Presenz needs the front camera to capture a live attendance selfie."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Presenz uses precise location to confirm you are at the office before logging attendance."
+        }
+      ],
+      "expo-secure-store"
+    ]
+  }
+}

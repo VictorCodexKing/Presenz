@@ -217,7 +217,7 @@ the client can safely mark `synced` and purge the local image in both cases.
 
 ---
 
-### Module 3 — React Native Mobile App
+### Module 3 — React Native Mobile App ✅ *(done — pushed to `main`)*
 **Deliverables**
 - `apiClient` (token attach + refresh), `secureStore` for JWTs.
 - SQLite helper (CRUD on `attendance_logs`) + `syncQueue` service.
@@ -231,6 +231,20 @@ the client can safely mark `synced` and purge the local image in both cases.
 - Submission blocked when outside radius or accuracy poor, with explicit message.
 - Camera screen cannot pick from gallery.
 - On reconnect, queued rows upload; on `200/201` → `synced` and local image deleted.
+
+**Verification performed**
+- Full app passes `tsc --strict` (zero errors) — validates navigation types, hook/service
+  contracts, and all screen props.
+- 6 Jest unit tests pass for the geofence gate: Haversine distance correctness; block on poor
+  accuracy; block when out of bounds; allow inside radius / at center.
+- Offline-first by construction: `attendanceService` writes the SQLite row as `pending_sync`
+  with no network dependency; `syncQueue` marks `synced` + purges the local selfie only after
+  HTTP 200/201 (stored or duplicate); `useNetworkStatus` triggers sync on the offline→online
+  edge and the Home/Camera screens trigger it on foreground.
+- Gallery/file-picker is absent from the entire app; capture is `expo-camera` live-only with
+  `facing="front"` fixed and no flip control.
+- *(Not run: on-device build/execution — requires Android hardware/emulator, delivered in
+  Module 4. Logic is validated by the unit tests + strict type-check above.)*
 
 ---
 
