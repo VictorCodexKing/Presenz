@@ -16,8 +16,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-# Non-root runtime user.
-RUN useradd --create-home appuser && chown -R appuser /app
+# Non-root runtime user. Pre-create the selfie storage dir so the named volume mounted at
+# /data/uploads inherits appuser ownership (Docker seeds a fresh volume from the image path).
+RUN useradd --create-home appuser \
+    && mkdir -p /data/uploads \
+    && chown -R appuser /app /data
 USER appuser
 
 EXPOSE 8000

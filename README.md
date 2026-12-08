@@ -34,11 +34,30 @@ deploy/    docker-compose stack, Nginx, env
 
 ## Status
 
-Under active development, built in four modules:
+All four modules implemented:
 
-1. **Database schemas** (PostgreSQL migrations + SQLite init) ← in progress
-2. Backend API (VPS)
-3. React Native mobile app
-4. Build & VPS deployment
+1. ✅ **Database schemas** — PostgreSQL migrations (Alembic) + RN SQLite init
+2. ✅ **Backend API** — auth, geofence config, idempotent multipart sync, admin export
+3. ✅ **React Native app** — offline capture, geofence gate, background sync queue
+4. ✅ **Build & deployment** — Docker Compose + Nginx/TLS stack, signed APK build guide
 
-See [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) for the full plan.
+See [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) for the full plan,
+[`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) for the API, and
+[`docs/BUILD_ANDROID.md`](docs/BUILD_ANDROID.md) + [`deploy/README.md`](deploy/README.md)
+for building and deploying.
+
+## Quick start
+
+**Backend (VPS):**
+```bash
+cd deploy && cp .env.example .env   # set POSTGRES_PASSWORD + JWT_SECRET_KEY
+docker compose --env-file .env up -d --build
+```
+
+**Mobile (signed APK):**
+```bash
+cd mobile && npm install
+npx expo prebuild --platform android --clean
+export EXPO_PUBLIC_API_BASE_URL=https://api.your-domain.com
+cd android && ./gradlew assembleRelease
+```

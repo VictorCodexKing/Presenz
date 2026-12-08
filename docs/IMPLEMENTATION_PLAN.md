@@ -248,7 +248,7 @@ the client can safely mark `synced` and purge the local image in both cases.
 
 ---
 
-### Module 4 — Build & VPS Deployment
+### Module 4 — Build & VPS Deployment ✅ *(done — pushed to `main`)*
 **Deliverables**
 - `deploy/docker-compose.yml`: `api` + `postgres` + `nginx` (TLS), optional `minio`.
 - Nginx reverse-proxy config + SSL guidance (Let's Encrypt / provided certs).
@@ -258,6 +258,20 @@ the client can safely mark `synced` and purge the local image in both cases.
 **Acceptance**
 - `docker compose up -d` brings up API behind Nginx over HTTPS; `/health` reachable.
 - Documented commands produce a signed `AttendanceApp.apk` installable via sideload.
+
+**Verification performed**
+- `docker-compose.yml` structure validated: db/api/nginx/minio services, env interpolation
+  resolves against `.env.example`, `api` waits for the DB healthcheck, MinIO gated behind its
+  `minio` profile, named volumes for pg/selfies/minio.
+- Nginx config structurally valid: balanced braces, terminated directives, `api:8000` upstream,
+  TLS server block, and HTTP→HTTPS redirect.
+- Dockerfile fixed so the non-root `appuser` owns `/data/uploads` (named-volume writes work).
+- `.gitignore` confirmed: real `.env`, `*.pem` certs, and `deploy/data/` ignored; example +
+  compose + nginx conf tracked.
+- Backend test suite re-run after the Dockerfile change: 9/9 pass.
+- *(Not run: a live `docker compose up` / Gradle APK build — the sandbox container runtime
+  could not start containers and has no Android SDK. Configs are statically validated;
+  `BUILD_ANDROID.md` + `deploy/README.md` give the exact reproducible commands.)*
 
 ---
 

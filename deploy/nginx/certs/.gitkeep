@@ -1,0 +1,2 @@
+# Place TLS certs here: fullchain.pem and privkey.pem.
+# These files are gitignored (*.pem) — never commit real certificates.
