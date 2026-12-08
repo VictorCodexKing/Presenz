@@ -38,10 +38,25 @@ sudo cp /etc/letsencrypt/live/api.presenz.example.com/privkey.pem  nginx/certs/
 (For a quick internal test without a public domain, generate a self-signed pair into
 `nginx/certs/` as `fullchain.pem` + `privkey.pem`.)
 
-## 3. Bring up the stack
+## Local testing (no domain / no TLS)
+
+For a quick local run, `docker-compose.override.yml` (loaded automatically) exposes the API
+on `http://localhost:8000`. Bring up just the DB + API:
 
 ```bash
-docker compose --env-file .env up -d --build
+cp .env.example .env            # set POSTGRES_PASSWORD + JWT_SECRET_KEY
+docker compose --env-file .env up -d --build db api
+docker compose exec api python -m app.db.seed    # demo accounts
+curl http://localhost:8000/health                # {"status":"ok"}
+# Interactive API docs: open http://localhost:8000/docs
+```
+
+## 3. Bring up the full stack (production, with Nginx/TLS)
+
+Deploy with the base file explicitly so the local override is NOT applied:
+
+```bash
+docker compose -f docker-compose.yml --env-file .env up -d --build
 ```
 
 The `api` container runs `alembic upgrade head` automatically on start, creating all tables.

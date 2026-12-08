@@ -1,0 +1,13 @@
+# Local development override — loaded automatically by `docker compose`.
+#
+# Exposes the API directly on http://localhost:8000 (bypassing Nginx/TLS) so you can hit
+# the interactive docs at http://localhost:8000/docs during local testing.
+#
+# This file is for LOCAL USE ONLY. On a real VPS, deploy with the base file explicitly:
+#   docker compose -f docker-compose.yml --env-file .env up -d --build
+# so this override is NOT applied and traffic goes through Nginx on 80/443.
+
+services:
+  api:
+    ports:
+      - "8000:8000"
