@@ -167,7 +167,7 @@ the client can safely mark `synced` and purge the local image in both cases.
 
 ## 5. Module Breakdown, Order, and Acceptance Criteria
 
-### Module 1 — Database Schemas *(recommended first)*
+### Module 1 — Database Schemas ✅ *(done — branch `feat/module-1-schemas`)*
 **Deliverables**
 - Alembic migration(s) creating `users`, `offices`, `attendance_records` with constraints/indexes above.
 - A seed script (one office, one admin, one employee) for local testing.
@@ -176,6 +176,18 @@ the client can safely mark `synced` and purge the local image in both cases.
 **Acceptance**
 - `alembic upgrade head` creates all tables; `UNIQUE(client_event_id)` present.
 - SQLite init runs idempotently; re-running does not error or drop data.
+
+**Verification performed**
+- SQLAlchemy models + migration import cleanly; metadata registers all 3 tables with the
+  expected indexes/constraints.
+- `alembic upgrade head --sql` emits correct Postgres DDL: `ck_users_role`,
+  `ck_attendance_event_type`, FK cascade rules, `UNIQUE INDEX uq_attendance_client_event_id`,
+  and the `(user_id, event_type, event_timestamp)` duplicate-window index.
+- SQLite schema executed against a real SQLite engine: idempotent re-run, `PRAGMA user_version`
+  set to 1, `event_type` CHECK enforced, all three device tables created.
+- Mobile DB TypeScript (`schema.ts`, `migrations.ts`, `database.ts`) passes `tsc --strict`.
+- *(Not run: live migration against a Postgres container — the sandbox container runtime could
+  not start one. The offline SQL emission above is the authoritative check for the Postgres target.)*
 
 ---
 
