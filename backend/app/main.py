@@ -1,0 +1,28 @@
+"""FastAPI application factory and router mounting."""
+from fastapi import FastAPI
+
+from app.core.config import settings
+from app.routers import admin, attendance, auth, geofence
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title=settings.app_name,
+        version="0.1.0",
+        description="Offline-first mobile attendance system — backend API.",
+    )
+
+    @app.get("/health", tags=["health"])
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    prefix = settings.api_v1_prefix
+    app.include_router(auth.router, prefix=prefix)
+    app.include_router(geofence.router, prefix=prefix)
+    app.include_router(attendance.router, prefix=prefix)
+    app.include_router(admin.router, prefix=prefix)
+
+    return app
+
+
+app = create_app()

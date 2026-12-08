@@ -1,19 +1,18 @@
 """Office model — defines a radial geofence served to the mobile client."""
 import uuid
 
-from sqlalchemy import Integer, String
-from sqlalchemy import Float
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Float, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.db.types import GUID
 
 
 class Office(Base):
     __tablename__ = "offices"
 
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+        GUID(), primary_key=True, default=uuid.uuid4
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
 

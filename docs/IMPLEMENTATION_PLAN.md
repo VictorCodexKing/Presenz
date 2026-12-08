@@ -191,7 +191,7 @@ the client can safely mark `synced` and purge the local image in both cases.
 
 ---
 
-### Module 2 — Backend API (VPS)
+### Module 2 — Backend API (VPS) ✅ *(done — pushed to `main`)*
 **Deliverables**
 - FastAPI app: config, DB session, JWT security (access+refresh), password hashing.
 - Routers: `auth`, `geofence`, `attendance` (multipart + idempotency + server-side Haversine re-check), `admin` export.
@@ -203,6 +203,17 @@ the client can safely mark `synced` and purge the local image in both cases.
 - Re-POSTing same `client_event_id` returns success with `status:"duplicate"` and creates no second row.
 - Selfie is persisted via storage backend; object key stored on the record.
 - Admin export returns CSV; non-admin gets `403`.
+
+**Verification performed**
+- 9 integration tests pass against the real FastAPI app (SQLite-backed via a cross-dialect
+  `GUID` column type + in-memory DB + temp local storage). They cover: login tokens + geofence,
+  bad-password 401, refresh (and rejection of access-token-as-refresh), `/geofence/me` + auth
+  requirement, idempotent sync (first `stored`/201, retry `duplicate` with exactly one DB row
+  and one stored image), empty-selfie 422, admin CSV + JSON export, and non-admin 403.
+- Alembic still emits native Postgres `UUID` columns + `UNIQUE INDEX uq_attendance_client_event_id`.
+- Fixed a dependency pin: `bcrypt==4.0.1` (passlib 1.7.4 is incompatible with bcrypt ≥ 4.1).
+- *(Not run: a live Postgres container — sandbox runtime limitation. SQLite exercises the same
+  models/constraints incl. the UNIQUE idempotency index.)*
 
 ---
 
