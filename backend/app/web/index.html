@@ -6,105 +6,136 @@
   <title>Presenz — Attendance Admin</title>
   <style>
     :root {
-      --navy: #1b2a4a;
-      --navy-600: #243659;
-      --accent: #2a5bd7;
-      --green: #1c6b2e;
-      --red: #8a1c1c;
-      --amber: #8a5a00;
-      --bg: #f4f6fb;
+      /* Refreshed palette: indigo primary, teal accent, slate neutrals */
+      --primary: #4f46e5;
+      --primary-600: #4338ca;
+      --primary-700: #3730a3;
+      --accent: #0d9488;
+      --green: #059669;
+      --red: #dc2626;
+      --amber: #b45309;
+      --bg: #eef1f8;
       --card: #ffffff;
-      --border: #dfe4ee;
-      --text: #1b2330;
-      --muted: #667;
+      --border: #e4e7f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px -12px rgba(79,70,229,.18);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(1200px 500px at 100% -10%, rgba(13,148,136,.08), transparent 60%),
+        radial-gradient(1000px 500px at -10% 0%, rgba(79,70,229,.10), transparent 55%),
+        var(--bg);
       color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.45;
     }
     header {
-      background: var(--navy);
+      background: linear-gradient(100deg, var(--primary-700), var(--primary) 70%);
       color: #fff;
-      padding: 16px 24px;
+      padding: 18px 28px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      box-shadow: 0 10px 30px -18px rgba(55,48,163,.8);
     }
-    header .brand { display: flex; align-items: baseline; gap: 10px; }
-    header h1 { font-size: 20px; margin: 0; font-weight: 700; letter-spacing: 0.3px; }
-    header .sub { font-size: 13px; color: #b9c4dd; }
-    header .who { font-size: 13px; color: #cfd8ec; }
-    main { max-width: 1040px; margin: 0 auto; padding: 24px; }
+    header .brand { display: flex; align-items: center; gap: 12px; }
+    header .brand::before {
+      content: "";
+      width: 30px; height: 30px; border-radius: 9px;
+      background: linear-gradient(135deg, #fff, #c7d2fe);
+      box-shadow: inset 0 0 0 4px rgba(79,70,229,.25);
+      flex: none;
+    }
+    header h1 { font-size: 21px; margin: 0; font-weight: 800; letter-spacing: 0.4px; }
+    header .sub {
+      font-size: 11px; color: #e0e7ff; text-transform: uppercase; letter-spacing: 1.5px;
+      padding: 3px 9px; border: 1px solid rgba(255,255,255,.3); border-radius: 999px;
+    }
+    header .who { font-size: 13px; color: #e0e7ff; }
+    header .who a { color: #fff; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.4); }
+    main { max-width: 1060px; margin: 0 auto; padding: 28px 24px 48px; }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      box-shadow: 0 1px 3px rgba(20, 30, 60, 0.06);
-      padding: 24px;
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 26px;
     }
 
     /* Login */
-    .login-wrap { max-width: 400px; margin: 8vh auto 0; }
-    .login-wrap h2 { margin: 0 0 4px; color: var(--navy); }
+    .login-wrap { max-width: 410px; margin: 9vh auto 0; }
+    .login-wrap h2 { margin: 0 0 4px; color: var(--text); font-size: 22px; font-weight: 800; }
     .login-wrap p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
-    label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 15px 0 6px; letter-spacing: 0.2px; }
     input {
       width: 100%;
-      padding: 11px 13px;
+      padding: 12px 14px;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       font-size: 15px;
+      background: #fbfcfe;
+      transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
     }
-    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(42,91,215,0.12); }
+    input:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(79,70,229,.15); }
     .btn {
       display: inline-flex; align-items: center; justify-content: center;
-      background: var(--navy); color: #fff; border: 0; border-radius: 8px;
-      padding: 11px 18px; font-size: 15px; font-weight: 600; cursor: pointer;
-      transition: background 0.15s ease;
+      background: var(--primary); color: #fff; border: 0; border-radius: 10px;
+      padding: 12px 20px; font-size: 15px; font-weight: 600; cursor: pointer;
+      box-shadow: 0 6px 16px -8px rgba(79,70,229,.7);
+      transition: background .15s ease, transform .05s ease, box-shadow .15s ease;
     }
-    .btn:hover { background: var(--navy-600); }
-    .btn:disabled { opacity: 0.6; cursor: default; }
-    .btn.secondary { background: #fff; color: var(--navy); border: 1px solid var(--border); }
-    .btn.secondary:hover { background: #f0f3fa; }
-    .btn-row { display: flex; gap: 10px; margin-top: 20px; align-items: center; flex-wrap: wrap; }
+    .btn:hover { background: var(--primary-600); }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: default; box-shadow: none; }
+    .btn.secondary { background: #fff; color: var(--primary); border: 1px solid var(--border); box-shadow: none; }
+    .btn.secondary:hover { background: #f5f3ff; border-color: #c7d2fe; }
+    .btn-row { display: flex; gap: 10px; margin-top: 22px; align-items: center; flex-wrap: wrap; }
 
     .error { color: var(--red); font-size: 14px; margin-top: 12px; min-height: 18px; }
-    .hint { color: var(--muted); font-size: 12px; margin-top: 16px; line-height: 1.5; }
-    .hint code { background: #eef1f7; padding: 1px 5px; border-radius: 4px; }
+    .hint { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.6; background: #f6f7fb; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .hint code { background: #ebe9fe; color: var(--primary-700); padding: 1px 6px; border-radius: 5px; font-size: 11px; }
 
     /* Dashboard */
     .toolbar {
       display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
     }
     .toolbar .field label { margin-top: 0; }
     .toolbar .field input { width: 170px; }
-    .stats { display: flex; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+    .stats { display: flex; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
     .stat {
-      flex: 1; min-width: 150px; background: var(--card); border: 1px solid var(--border);
-      border-radius: 10px; padding: 14px 16px;
+      flex: 1; min-width: 160px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow);
+      position: relative; overflow: hidden;
     }
-    .stat .n { font-size: 26px; font-weight: 700; color: var(--navy); }
-    .stat .l { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat::before {
+      content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+      background: linear-gradient(var(--primary), var(--accent));
+    }
+    .stat .n { font-size: 30px; font-weight: 800; color: var(--text); line-height: 1.1; }
+    .stat .l { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-top: 2px; }
 
-    .qr-card { display: flex; gap: 20px; align-items: center; justify-content: space-between; margin-bottom: 18px; flex-wrap: wrap; }
+    .qr-card { display: flex; gap: 24px; align-items: center; justify-content: space-between; margin-bottom: 18px; flex-wrap: wrap; }
     .qr-left { flex: 1; min-width: 240px; }
-    .qr-right img { border: 1px solid var(--border); border-radius: 8px; padding: 6px; background: #fff; }
-    #qr-link { color: var(--accent); word-break: break-all; }
+    .qr-right img { border: 1px solid var(--border); border-radius: 12px; padding: 8px; background: #fff; box-shadow: var(--shadow); }
+    #qr-link { color: var(--primary); word-break: break-all; font-weight: 600; }
 
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.4px; }
-    tbody tr:hover { background: #f8faff; }
-    .pill { display: inline-block; border-radius: 10px; padding: 2px 9px; font-size: 11px; font-weight: 700; color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 12px 14px; }
+    thead th { color: var(--muted); font-weight: 700; text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.6px; border-bottom: 1px solid var(--border); }
+    tbody td { border-bottom: 1px solid #f1f3f9; }
+    tbody tr { transition: background .12s ease; }
+    tbody tr:hover { background: #f7f8fe; }
+    .pill { display: inline-block; border-radius: 999px; padding: 3px 11px; font-size: 11px; font-weight: 700; color: #fff; letter-spacing: 0.3px; }
     .pill.ARRIVAL { background: var(--green); }
-    .pill.DEPARTURE { background: var(--navy); }
+    .pill.DEPARTURE { background: var(--primary); }
     .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--muted); }
-    .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+    .empty { text-align: center; color: var(--muted); padding: 44px 0; }
     .hidden { display: none; }
   </style>
 </head>
@@ -117,7 +148,7 @@
     <div id="whoami" class="who hidden">
       <span id="whoami-text"></span>
       &nbsp;·&nbsp;
-      <a id="logout" href="#" style="color:#cfd8ec;">Sign out</a>
+      <a id="logout" href="#">Sign out</a>
     </div>
   </header>
 
@@ -148,7 +179,7 @@
     <section id="dash-view" class="hidden">
       <div class="card qr-card" id="qr-card">
         <div class="qr-left">
-          <h3 style="margin:0 0 6px; color:var(--navy);">Employee check-in</h3>
+          <h3 style="margin:0 0 6px; color:var(--text); font-weight:800;">Employee check-in</h3>
           <p style="margin:0 0 10px; color:var(--muted); font-size:14px;">
             Have staff scan this with their phone camera to open the check-in page
             (GPS + live selfie). The phone must be on the same Wi-Fi as this server.
