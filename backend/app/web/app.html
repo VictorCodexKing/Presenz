@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daily Pulse — Attendance</title>
+  <title>Presenz — Attendance</title>
   <style>
     :root {
       --primary: #7c5cff; --primary-600: #6a46f0; --primary-700: #5a37d6;
@@ -175,7 +175,7 @@
   <!-- LOGIN -->
   <section id="login-view">
     <div class="login-card">
-      <div class="logo"><div class="logo-mark"></div><div class="logo-text"><div class="t">Daily Pulse</div><div class="s">Trinity Technologies workspace</div></div></div>
+      <div class="logo"><div class="logo-mark"></div><div class="logo-text"><div class="t">Presenz</div><div class="s">Trinity Technologies workspace</div></div></div>
       <h2>Welcome back</h2>
       <p>Sign in with your Trinity Technologies account.</p>
       <form id="login-form">
@@ -193,7 +193,7 @@
   <!-- APP -->
   <section id="app-view" class="hidden">
     <aside class="sidebar">
-      <div class="brand"><div class="logo-mark"></div><div class="logo-text"><div class="t">Daily Pulse</div></div></div>
+      <div class="brand"><div class="logo-mark"></div><div class="logo-text"><div class="t">Presenz</div></div></div>
       <div class="side-label">WORKSPACE</div>
       <nav class="nav" id="nav"><!-- filled by role --></nav>
     </aside>
@@ -673,7 +673,7 @@
 
     /* ---------- Brand logo (flame-in-hexagon) ---------- */
     const LOGO_SVG = `
-<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Daily Pulse logo">
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Presenz logo">
   <defs>
     <linearGradient id="dp-flame" x1="160" y1="430" x2="360" y2="120" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#1b74c9"/>
@@ -714,7 +714,7 @@
         if (el.dataset.painted) return;
         el.dataset.painted = '1';
         const img = new Image();
-        img.alt = 'Daily Pulse';
+        img.alt = 'Presenz';
         img.style.width = '100%';
         img.style.height = '100%';
         img.style.objectFit = 'contain';
