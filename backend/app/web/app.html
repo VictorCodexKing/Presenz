@@ -6,13 +6,15 @@
   <title>Presenz — Attendance</title>
   <style>
     :root {
-      --primary: #7c5cff; --primary-600: #6a46f0; --primary-700: #5a37d6;
-      --amber: #e8912d; --sage: #4fa98b; --rose: #e06b74; --green: #3fa66b; --red: #d9544d;
-      --cream: #fbf7f2; --cream-2: #f4eee6; --panel: #fffdfb;
-      --ink: #2b2535; --muted: #8a8296; --muted-2: #b4adbd;
-      --border: #efe8df; --border-soft: #f5f0ea; --active: #f0ebff;
-      --hero-a: #3b2f63; --hero-b: #5a3f7a;
-      --shadow: 0 1px 2px rgba(60,40,90,.04), 0 16px 40px -22px rgba(124,92,255,.35);
+      /* Cozy, muted, low-brightness palette: warm clay primary, soft sand surfaces,
+         calm olive/teal accents, deep-brown hero. Easy on the eyes. */
+      --primary: #a9643f; --primary-600: #96572f; --primary-700: #7e4826;
+      --amber: #c08a3e; --sage: #6f8f6a; --rose: #b36b63; --green: #5f8b5a; --red: #b05545;
+      --cream: #f3ede3; --cream-2: #eae1d3; --panel: #faf5ec;
+      --ink: #30291f; --muted: #857a6a; --muted-2: #a89d8c;
+      --border: #e3d8c6; --border-soft: #ece3d4; --active: #efe4d2;
+      --hero-a: #3a3026; --hero-b: #564334;
+      --shadow: 0 1px 2px rgba(60,45,25,.05), 0 16px 38px -24px rgba(120,80,45,.28);
     }
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -21,8 +23,8 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
       background:
-        radial-gradient(900px 480px at 110% -5%, rgba(232,145,45,.10), transparent 55%),
-        radial-gradient(760px 420px at -10% 0%, rgba(124,92,255,.12), transparent 55%),
+        radial-gradient(900px 480px at 110% -5%, rgba(192,138,62,.06), transparent 55%),
+        radial-gradient(760px 420px at -10% 0%, rgba(169,100,63,.05), transparent 55%),
         var(--cream);
     }
     .hidden { display: none !important; }
@@ -38,8 +40,8 @@
     .login-card p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
     label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; }
     input { width: 100%; padding: 13px 14px; border: 1px solid var(--border); border-radius: 12px; font-size: 15px; background: #fffaf5; transition: border-color .15s, box-shadow .15s; }
-    input:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(124,92,255,.15); }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--primary); color: #fff; border: 0; border-radius: 12px; padding: 12px 18px; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 8px 18px -9px rgba(124,92,255,.75); transition: background .15s, transform .05s; }
+    input:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(169,100,63,.18); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--primary); color: #fff; border: 0; border-radius: 12px; padding: 12px 18px; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 8px 18px -9px rgba(169,100,63,.5); transition: background .15s, transform .05s; }
     .btn:hover { background: var(--primary-600); } .btn:active { transform: translateY(1px); }
     .btn:disabled { opacity: .55; cursor: default; box-shadow: none; }
     .btn.block { width: 100%; } .btn.secondary { background:#fff; color:var(--primary); border:1px solid var(--border); box-shadow:none; } .btn.secondary:hover{ background:var(--cream-2); }
@@ -47,7 +49,7 @@
     .btn.ghost:hover { background: var(--cream-2); color: var(--ink); }
     .error { color: var(--red); font-size: 14px; margin-top: 12px; min-height: 18px; }
     .hint { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.6; background: var(--cream); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
-    .hint code { background: #ece4ff; color: var(--primary-700); padding: 1px 6px; border-radius: 5px; }
+    .hint code { background: var(--active); color: var(--primary-700); padding: 1px 6px; border-radius: 5px; }
 
     /* Shell */
     #app-view { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
@@ -83,16 +85,16 @@
     .hero .top .lbl { color: #d9cff0; font-size: 14px; }
     .hero .status { font-size: 13px; display: inline-flex; align-items: center; gap: 7px; color: #e5ddf5; background: rgba(255,255,255,.1); padding: 4px 11px; border-radius: 999px; }
     .hero .dot { width: 8px; height: 8px; border-radius: 50%; background: #c0b6d8; display: inline-block; }
-    .hero .dot.in { background: #68e0a8; box-shadow: 0 0 0 3px rgba(104,224,168,.25); } .hero .dot.out { background: #f0b36b; }
+    .hero .dot.in { background: #8fb08a; box-shadow: 0 0 0 3px rgba(143,176,138,.3); } .hero .dot.out { background: #d4a86a; }
     .hero .clock { text-align: center; font-size: 52px; font-weight: 800; letter-spacing: 1px; margin: 22px 0 2px; font-variant-numeric: tabular-nums; }
     .hero .tz { text-align: center; color: #c6bbe0; font-size: 14px; margin-bottom: 20px; }
     .hero .act { width: 100%; border: 0; border-radius: 14px; padding: 15px; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform .05s, filter .15s; position: relative; z-index: 1; }
-    .hero .act.checkin { background: linear-gradient(135deg, #68e0a8, var(--sage)); color: #0e3a2a; }
-    .hero .act.checkout { background: linear-gradient(135deg, #f0b36b, var(--amber)); color: #4a2c05; }
+    .hero .act.checkin { background: linear-gradient(135deg, #8fb08a, var(--sage)); color: #0e3a2a; }
+    .hero .act.checkout { background: linear-gradient(135deg, #d4a86a, var(--amber)); color: #4a2c05; }
     .hero .act:hover { filter: brightness(1.05); } .hero .act:active { transform: translateY(1px); } .hero .act:disabled { opacity:.7; cursor: wait; }
     .hero .office { text-align: center; color: #c6bbe0; font-size: 13px; margin-top: 13px; display: flex; align-items: center; justify-content: center; gap: 6px; position: relative; z-index: 1; }
     .hero .msg { text-align:center; margin-top: 10px; min-height: 18px; font-size: 13px; position: relative; z-index: 1; }
-    .hero .msg.ok { color: #9ff0c6; } .hero .msg.err { color: #ffc2c2; }
+    .hero .msg.ok { color: #bcd6b6; } .hero .msg.err { color: #ffc2c2; }
 
     .side-col { display: flex; flex-direction: column; gap: 16px; }
     .trio { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
