@@ -1,16 +1,13 @@
-"""Web router: serves the browser check-in page and reports the LAN URL for the QR code.
+"""Web router: QR code + LAN-URL discovery for reaching the app from a phone.
 
-These endpoints support the convenience web check-in flow (reachable by scanning a QR code
-on the admin dashboard). They do not change any attendance/auth logic — the check-in page
-calls the existing /auth/login, /geofence/me and /attendance/sync endpoints.
+The QR encodes the root URL of the unified web app (one login, role-based). Scanning it on
+a phone that shares the server's Wi-Fi opens the same site used in the browser.
 """
 import socket
 
 from fastapi import APIRouter, Request, Response
-from fastapi.responses import FileResponse
 
 from app.core.config import settings
-from app.web import WEB_DIR
 
 router = APIRouter(tags=["web"])
 
@@ -35,14 +32,9 @@ def _detect_lan_ip() -> str | None:
     return None
 
 
-@router.get("/checkin", include_in_schema=False)
-def checkin_page() -> FileResponse:
-    return FileResponse(WEB_DIR / "checkin.html")
-
-
 @router.get(f"{settings.api_v1_prefix}/web/checkin-qr", include_in_schema=False)
 def checkin_qr(request: Request) -> Response:
-    """Return an SVG QR code that encodes the check-in page URL.
+    """Return an SVG QR code that encodes the app's root URL.
 
     Uses the detected LAN IP so a phone on the same Wi-Fi can open it; falls back to the host
     the request came in on. SVG keeps it dependency-light (no Pillow needed).
@@ -58,7 +50,7 @@ def checkin_qr(request: Request) -> Response:
     else:
         base = f"{request.url.scheme}://{request.url.netloc}"
 
-    url = f"{base}/checkin"
+    url = f"{base}/"
     img = qrcode.make(url, image_factory=qrcode.image.svg.SvgImage, box_size=10, border=2)
 
     import io
@@ -70,11 +62,7 @@ def checkin_qr(request: Request) -> Response:
 
 @router.get(f"{settings.api_v1_prefix}/web/server-info")
 def server_info(request: Request) -> dict[str, str | None]:
-    """Return the best base URL for building the check-in QR code.
-
-    Prefers the detected LAN IP (so a phone on the same Wi-Fi can reach this PC). Falls back
-    to the host the dashboard was loaded from. The caller appends `/checkin`.
-    """
+    """Return the best base URL for reaching the app (used to build the QR link)."""
     port = request.url.port or (443 if request.url.scheme == "https" else 80)
     lan_ip = _detect_lan_ip()
     scheme = request.url.scheme

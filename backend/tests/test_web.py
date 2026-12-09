@@ -1,17 +1,19 @@
-"""Smoke tests for the web pages: admin dashboard, check-in page, QR, server-info."""
+"""Smoke tests for the unified web app, QR, server-info, and legacy redirects."""
 
 
-def test_root_serves_dashboard_html(client):
+def test_root_serves_unified_app(client):
     res = client.get("/")
     assert res.status_code == 200
     assert "text/html" in res.headers["content-type"]
     body = res.text
-    # Console shell markers.
-    assert "Company workspace" in body
+    # One login, role-based shell.
+    assert "Trinity Technologies workspace" in body
     assert "Overview" in body
     assert "Employees" in body
     assert "Today's attendance" in body
-    # Wired to the real endpoints.
+    # Wired to both employee (/me) and admin endpoints.
+    assert "/me/today" in body
+    assert "/me/checkin" in body
     assert "/admin/overview" in body
     assert "/admin/employees" in body
     assert "/admin/export" in body
@@ -19,15 +21,11 @@ def test_root_serves_dashboard_html(client):
     assert "checkin-qr" in body
 
 
-def test_checkin_page_served(client):
-    res = client.get("/checkin")
-    assert res.status_code == 200
-    assert "text/html" in res.headers["content-type"]
-    body = res.text
-    assert "On-site attendance check-in" in body
-    assert "attendance/sync" in body        # posts to the real endpoint
-    assert "getUserMedia" in body           # live camera, not a file picker
-    assert "crypto.randomUUID" in body      # device-generated client_event_id
+def test_legacy_paths_redirect_to_root(client):
+    for path in ("/portal", "/checkin"):
+        res = client.get(path, follow_redirects=False)
+        assert res.status_code in (307, 308)
+        assert res.headers["location"] == "/"
 
 
 def test_checkin_qr_is_svg(client):

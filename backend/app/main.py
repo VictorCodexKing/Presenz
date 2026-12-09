@@ -1,6 +1,6 @@
 """FastAPI application factory and router mounting."""
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 
 from app.core.config import settings
 from app.routers import admin, attendance, auth, geofence, me, web
@@ -18,15 +18,19 @@ def create_app() -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
-    # Web admin dashboard (static single-page app) served at the root.
+    # Unified web app served at the root — one login, routes by role (admin vs employee).
     @app.get("/", include_in_schema=False)
     def web_root() -> FileResponse:
-        return FileResponse(WEB_DIR / "index.html")
+        return FileResponse(WEB_DIR / "app.html")
 
-    # Employee self-service portal (one-tap check-in).
+    # Legacy paths now point at the unified app (kept so old links/QRs still work).
     @app.get("/portal", include_in_schema=False)
-    def web_portal() -> FileResponse:
-        return FileResponse(WEB_DIR / "portal.html")
+    def web_portal() -> RedirectResponse:
+        return RedirectResponse(url="/")
+
+    @app.get("/checkin", include_in_schema=False)
+    def web_checkin_redirect() -> RedirectResponse:
+        return RedirectResponse(url="/")
 
     prefix = settings.api_v1_prefix
     app.include_router(auth.router, prefix=prefix)

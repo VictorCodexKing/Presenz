@@ -11,12 +11,11 @@ def _auth(t):
     return {"Authorization": f"Bearer {t}"}
 
 
-def test_portal_page_served(client):
-    res = client.get("/portal")
+def test_unified_app_has_employee_pieces(client):
+    # The employee experience now lives in the single app served at "/".
+    res = client.get("/")
     assert res.status_code == 200
-    assert "text/html" in res.headers["content-type"]
     body = res.text
-    assert "Attendance Portal" in body
     assert "/me/today" in body
     assert "/me/checkin" in body
     assert "Malaysia Time (MYT)" in body
