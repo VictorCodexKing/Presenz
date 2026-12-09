@@ -34,8 +34,9 @@ class AttendanceRecordOut(BaseModel):
     user_id: uuid.UUID
     event_type: EventType
     event_timestamp: datetime
-    gps_latitude: float
-    gps_longitude: float
-    accuracy: float
+    # GPS is optional: one-tap web check-ins may not include a location fix.
+    gps_latitude: float | None
+    gps_longitude: float | None
+    accuracy: float | None
     server_distance_m: float | None
     created_at: datetime

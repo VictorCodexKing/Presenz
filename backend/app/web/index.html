@@ -415,12 +415,16 @@
         for (const r of rows) {
           const tr = document.createElement('tr');
           const dist = r.server_distance_m == null ? '—' : `${Math.round(r.server_distance_m)} m`;
+          const loc = (r.gps_latitude == null || r.gps_longitude == null)
+            ? '<span class="dash">—</span>'
+            : `${r.gps_latitude.toFixed(5)}, ${r.gps_longitude.toFixed(5)}`;
+          const acc = r.accuracy == null ? '<span class="dash">—</span>' : `±${Math.round(r.accuracy)} m`;
           tr.innerHTML = `
             <td>${esc(new Date(r.event_timestamp).toLocaleString())}</td>
             <td><span class="st ${r.event_type==='ARRIVAL'?'Present':''}">${r.event_type}</span></td>
             <td class="mono">${esc(String(r.user_id).slice(0,8))}…</td>
-            <td class="mono">${r.gps_latitude.toFixed(5)}, ${r.gps_longitude.toFixed(5)}</td>
-            <td>±${Math.round(r.accuracy)} m</td>
+            <td class="mono">${loc}</td>
+            <td>${acc}</td>
             <td>${dist}</td>`;
           tbody.appendChild(tr);
         }

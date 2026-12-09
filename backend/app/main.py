@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
 from app.core.config import settings
-from app.routers import admin, attendance, auth, geofence, web
+from app.routers import admin, attendance, auth, geofence, me, web
 from app.web import WEB_DIR
 
 
@@ -23,11 +23,17 @@ def create_app() -> FastAPI:
     def web_root() -> FileResponse:
         return FileResponse(WEB_DIR / "index.html")
 
+    # Employee self-service portal (one-tap check-in).
+    @app.get("/portal", include_in_schema=False)
+    def web_portal() -> FileResponse:
+        return FileResponse(WEB_DIR / "portal.html")
+
     prefix = settings.api_v1_prefix
     app.include_router(auth.router, prefix=prefix)
     app.include_router(geofence.router, prefix=prefix)
     app.include_router(attendance.router, prefix=prefix)
     app.include_router(admin.router, prefix=prefix)
+    app.include_router(me.router, prefix=prefix)
     # Web pages (/checkin) + server-info for the QR code. Router carries its own paths.
     app.include_router(web.router)
 

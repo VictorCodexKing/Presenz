@@ -58,12 +58,15 @@ class AttendanceRecord(Base):
         DateTime(timezone=True), nullable=False
     )
 
-    gps_latitude: Mapped[float] = mapped_column(Float, nullable=False)
-    gps_longitude: Mapped[float] = mapped_column(Float, nullable=False)
-    accuracy: Mapped[float] = mapped_column(Float, nullable=False)
+    # GPS is captured when available. The verified (mobile/selfie) flow always sets these;
+    # the one-tap web portal records them only if the browser grants location, so they are
+    # nullable at the model level.
+    gps_latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    gps_longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    accuracy: Mapped[float | None] = mapped_column(Float, nullable=True)
 
-    # Storage key/path of the selfie binary (local disk or object-store key).
-    image_object_key: Mapped[str] = mapped_column(String(512), nullable=False)
+    # Storage key/path of the selfie binary. Null for one-tap web check-ins (no selfie).
+    image_object_key: Mapped[str | None] = mapped_column(String(512), nullable=True)
 
     # Server-side re-validated distance from office center (defense in depth).
     server_distance_m: Mapped[float | None] = mapped_column(Float, nullable=True)
