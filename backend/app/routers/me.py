@@ -8,10 +8,14 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
+from calendar import monthrange
+from datetime import date
+
 from app.core.config import settings
 from app.core.deps import get_current_user
 from app.db.base import get_db
-from app.models import User
+from app.models import LeaveRequest, User
+from app.schemas.leave import CalendarDay, LeaveRequestIn, LeaveRequestOut
 from app.schemas.me import (
     CheckEventIn,
     CheckEventOut,
@@ -19,7 +23,7 @@ from app.schemas.me import (
     ProfileOut,
     TodayStatusOut,
 )
-from app.services import me_service
+from app.services import leave_service, me_service
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -85,3 +89,56 @@ def check_out(
         latitude=body.latitude, longitude=body.longitude, accuracy=body.accuracy,
     )
     return CheckEventOut(action="checked_out", status=row.status, time=_local_hhmm(row.time_out))
+
+
+@router.get("/calendar", response_model=list[CalendarDay])
+def my_calendar(
+    month: str | None = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[CalendarDay]:
+    """Classified days for a month (default current): Holiday/Leave/Weekend/Present/Late/Absent/Upcoming."""
+    if month:
+        year, mon = (int(x) for x in month.split("-"))
+    else:
+        from datetime import datetime, timedelta, timezone
+        now = datetime.now(timezone(timedelta(hours=settings.timezone_offset_hours)))
+        year, mon = now.year, now.month
+    start = date(year, mon, 1)
+    end = date(year, mon, monthrange(year, mon)[1])
+    days = leave_service.classify_range(db, current_user, start, end)
+    return [CalendarDay.model_validate(d, from_attributes=True) for d in days]
+
+
+@router.get("/leave", response_model=list[LeaveRequestOut])
+def my_leave(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[LeaveRequestOut]:
+    rows = (
+        db.query(LeaveRequest)
+        .filter(LeaveRequest.user_id == current_user.id)
+        .order_by(LeaveRequest.start_date.desc())
+        .all()
+    )
+    return [LeaveRequestOut.model_validate(r, from_attributes=True) for r in rows]
+
+
+@router.post("/leave", response_model=LeaveRequestOut, status_code=status.HTTP_201_CREATED)
+def request_leave(
+    body: LeaveRequestIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> LeaveRequestOut:
+    req = LeaveRequest(
+        user_id=current_user.id,
+        leave_type=body.leave_type,
+        start_date=body.start_date,
+        end_date=body.end_date,
+        reason=body.reason,
+        status="pending",
+    )
+    db.add(req)
+    db.commit()
+    db.refresh(req)
+    return LeaveRequestOut.model_validate(req, from_attributes=True)

@@ -29,6 +29,7 @@ class MonthSummaryOut(BaseModel):
     late_days: int
     absent_days: int
     worked_days: int
+    leave_days: int = 0
 
 
 class CheckEventIn(BaseModel):

@@ -74,6 +74,7 @@ class MonthSummary:
     late_days: int
     absent_days: int
     worked_days: int
+    leave_days: int = 0
 
 
 def _today_local() -> date:
@@ -172,6 +173,10 @@ def check_out(db: Session, user: User, *, latitude=None, longitude=None, accurac
 
 
 def month_summary(db: Session, user: User, *, month: str | None = None) -> MonthSummary:
+    from calendar import monthrange
+
+    from app.services.leave_service import classify_range
+
     tz = _tz()
     now_local = datetime.now(tz)
     if month:
@@ -180,24 +185,20 @@ def month_summary(db: Session, user: User, *, month: str | None = None) -> Month
         year, mon = now_local.year, now_local.month
 
     month_start = date(year, mon, 1)
-    next_month = date(year + (mon // 12), (mon % 12) + 1, 1)
+    month_end = date(year, mon, monthrange(year, mon)[1])
 
-    rows = (
-        db.query(DailyAttendance)
-        .filter(
-            DailyAttendance.user_id == user.id,
-            DailyAttendance.work_date >= month_start,
-            DailyAttendance.work_date < next_month,
-            DailyAttendance.time_in.isnot(None),  # only days actually clocked in
-        )
-        .all()
-    )
-    present = sum(1 for r in rows if r.status == "Present")
-    late = sum(1 for r in rows if r.status == "Late")
+    # Day classification already accounts for weekends, holidays and approved leave, so
+    # "Absent" here is honest (only past Mon-Fri workdays with no record / leave / holiday).
+    days = classify_range(db, user, month_start, month_end)
+    present = sum(1 for d in days if d.kind == "Present")
+    late = sum(1 for d in days if d.kind == "Late")
+    absent = sum(1 for d in days if d.kind == "Absent")
+    leave = sum(1 for d in days if d.kind == "Leave")
     return MonthSummary(
         month=f"{year:04d}-{mon:02d}",
         present_days=present,
         late_days=late,
-        absent_days=0,  # not inferred: a day with no check-in may be a legitimate day off
-        worked_days=len(rows),
+        absent_days=absent,
+        worked_days=present + late,
+        leave_days=leave,
     )

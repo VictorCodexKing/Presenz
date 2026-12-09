@@ -15,9 +15,19 @@ Default passwords are for local dev only; change them in any real environment.
 """
 from __future__ import annotations
 
+from datetime import date
+
 from app.core.security import hash_password
 from app.db.base import SessionLocal
-from app.models import Office, User
+from app.models import Holiday, Office, User
+
+# A few example Malaysia national public holidays (admin can edit/add more in the app).
+SEED_HOLIDAYS = [
+    (date(2026, 1, 1), "New Year's Day"),
+    (date(2026, 5, 1), "Labour Day"),
+    (date(2026, 8, 31), "Merdeka Day"),
+    (date(2026, 12, 25), "Christmas Day"),
+]
 
 # Trinity Technologies HQ, Kuala Lumpur (example coordinates).
 SEED_OFFICE_NAME = "Trinity HQ — Kuala Lumpur"
@@ -79,6 +89,11 @@ def run() -> None:
                 role="employee",
                 office_id=office.id,
             )
+
+        for hdate, hname in SEED_HOLIDAYS:
+            if db.query(Holiday).filter(Holiday.holiday_date == hdate).one_or_none() is None:
+                db.add(Holiday(holiday_date=hdate, name=hname))
+                print(f"[seed] created holiday {hdate} ({hname})")
 
         db.commit()
         print("[seed] done.")

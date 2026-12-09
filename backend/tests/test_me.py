@@ -97,18 +97,17 @@ def test_checkin_after_checkout_keeps_earliest_in(client):
     assert after["check_in"] == first_in
 
 
-def test_summary_counts_only_clocked_in_days(client):
+def test_summary_counts_present_late_and_worked(client):
+    """Worked days = Present + Late. (Absent is now honest and depends on the calendar —
+    covered by test_leave; here we only assert the clocked-in day is counted.)"""
     t = _login(client, "emp@test.local", "emp-pw")
-    # No records yet -> all zero, absent is not inferred.
     s0 = client.get("/api/v1/me/summary", headers=_auth(t)).json()
-    assert s0["present_days"] == 0 and s0["late_days"] == 0 and s0["absent_days"] == 0
+    assert s0["present_days"] == 0 and s0["late_days"] == 0
 
-    # One check-in today -> one clocked-in day counted (present or late depending on time).
     client.post("/api/v1/me/checkin", headers=_auth(t), json={})
     s1 = client.get("/api/v1/me/summary", headers=_auth(t)).json()
     assert s1["worked_days"] == 1
     assert s1["present_days"] + s1["late_days"] == 1
-    assert s1["absent_days"] == 0
 
 
 def test_me_requires_auth(client):
