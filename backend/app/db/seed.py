@@ -102,14 +102,27 @@ def run() -> None:
 
 
 def _ensure_user(db, *, email, username, full_name, password, role, office_id) -> None:
-    existing = db.query(User).filter(User.email == email).one_or_none()
+    # Match by email OR username so re-running after an email/domain change updates the
+    # existing account in place instead of colliding on the unique username.
+    from sqlalchemy import or_
+
+    existing = (
+        db.query(User)
+        .filter(or_(User.email == email, User.username == username))
+        .one_or_none()
+    )
     if existing is not None:
-        # Backfill full_name on pre-existing rows so the console shows a name.
+        changed = []
+        if existing.email != email:
+            existing.email = email
+            changed.append("email")
         if not existing.full_name:
             existing.full_name = full_name
-            print(f"[seed] backfilled full_name for '{email}'")
+            changed.append("full_name")
+        if changed:
+            print(f"[seed] updated {', '.join(changed)} for '{username}' -> {email}")
         else:
-            print(f"[seed] user '{email}' already exists ({existing.id})")
+            print(f"[seed] user '{email}' already up to date ({existing.id})")
         return
     user = User(
         email=email,
