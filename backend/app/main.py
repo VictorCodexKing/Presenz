@@ -1,13 +1,10 @@
 """FastAPI application factory and router mounting."""
-from pathlib import Path
-
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
 from app.core.config import settings
-from app.routers import admin, attendance, auth, geofence
-
-WEB_DIR = Path(__file__).resolve().parent / "web"
+from app.routers import admin, attendance, auth, geofence, web
+from app.web import WEB_DIR
 
 
 def create_app() -> FastAPI:
@@ -31,6 +28,8 @@ def create_app() -> FastAPI:
     app.include_router(geofence.router, prefix=prefix)
     app.include_router(attendance.router, prefix=prefix)
     app.include_router(admin.router, prefix=prefix)
+    # Web pages (/checkin) + server-info for the QR code. Router carries its own paths.
+    app.include_router(web.router)
 
     return app
 

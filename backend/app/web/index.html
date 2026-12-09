@@ -91,6 +91,11 @@
     .stat .n { font-size: 26px; font-weight: 700; color: var(--navy); }
     .stat .l { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
 
+    .qr-card { display: flex; gap: 20px; align-items: center; justify-content: space-between; margin-bottom: 18px; flex-wrap: wrap; }
+    .qr-left { flex: 1; min-width: 240px; }
+    .qr-right img { border: 1px solid var(--border); border-radius: 8px; padding: 6px; background: #fff; }
+    #qr-link { color: var(--accent); word-break: break-all; }
+
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.4px; }
@@ -141,6 +146,22 @@
 
     <!-- DASHBOARD VIEW -->
     <section id="dash-view" class="hidden">
+      <div class="card qr-card" id="qr-card">
+        <div class="qr-left">
+          <h3 style="margin:0 0 6px; color:var(--navy);">Employee check-in</h3>
+          <p style="margin:0 0 10px; color:var(--muted); font-size:14px;">
+            Have staff scan this with their phone camera to open the check-in page
+            (GPS + live selfie). The phone must be on the same Wi-Fi as this server.
+          </p>
+          <div style="font-size:13px;">
+            Link: <a id="qr-link" href="#" target="_blank" class="mono"></a>
+          </div>
+        </div>
+        <div class="qr-right">
+          <img id="qr-img" alt="Check-in QR code" width="150" height="150" />
+        </div>
+      </div>
+
       <div class="stats" id="stats">
         <div class="stat"><div class="n" id="stat-total">0</div><div class="l">Total records</div></div>
         <div class="stat"><div class="n" id="stat-arrivals">0</div><div class="l">Arrivals</div></div>
@@ -196,7 +217,24 @@
       $('dash-view').classList.remove('hidden');
       $('whoami').classList.remove('hidden');
       $('whoami-text').textContent = store.who || '';
+      loadQr();
       loadRecords();
+    }
+
+    async function loadQr() {
+      // The QR image is generated server-side from the detected LAN URL.
+      $('qr-img').src = `${API}/web/checkin-qr?t=${Date.now()}`;
+      try {
+        const res = await fetch(`${API}/web/server-info`);
+        if (res.ok) {
+          const info = await res.json();
+          const base = info.lan_url || info.request_base;
+          const url = `${base}/checkin`;
+          const a = $('qr-link');
+          a.href = url;
+          a.textContent = url;
+        }
+      } catch (_) { /* non-fatal; the QR image still renders */ }
     }
     function showLogin() {
       $('dash-view').classList.add('hidden');

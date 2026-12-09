@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Presenz — Check In</title>
+  <style>
+    :root {
+      --navy: #1b2a4a; --navy-600: #243659; --green: #1c6b2e; --red: #8a1c1c;
+      --amber: #8a5a00; --bg: #0e1627; --card: #ffffff; --border: #dfe4ee;
+      --text: #1b2330; --muted: #667;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .shell { width: 100%; max-width: 460px; padding: 18px; }
+    .brand { text-align: center; color: #fff; margin: 14px 0 20px; }
+    .brand h1 { margin: 0; font-size: 26px; letter-spacing: 0.4px; }
+    .brand span { color: #9fb0d4; font-size: 13px; }
+    .card { background: var(--card); border-radius: 16px; padding: 22px; box-shadow: 0 8px 30px rgba(0,0,0,0.25); }
+    h2 { margin: 0 0 14px; color: var(--navy); font-size: 18px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+    input {
+      width: 100%; padding: 13px; border: 1px solid var(--border); border-radius: 10px; font-size: 16px;
+    }
+    input:focus { outline: none; border-color: #2a5bd7; box-shadow: 0 0 0 3px rgba(42,91,215,0.12); }
+    .btn {
+      width: 100%; border: 0; border-radius: 12px; padding: 15px; font-size: 16px; font-weight: 700;
+      color: #fff; cursor: pointer; margin-top: 16px; background: var(--navy);
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; }
+    .btn.arrival { background: var(--green); }
+    .btn.departure { background: var(--navy); }
+    .btn.ghost { background: #eef1f7; color: var(--navy); }
+    .row { display: flex; gap: 10px; }
+    .row .btn { margin-top: 0; }
+    .msg { margin-top: 14px; font-size: 14px; min-height: 20px; }
+    .msg.err { color: var(--red); }
+    .msg.ok { color: var(--green); }
+    .msg.info { color: var(--muted); }
+    .status-box {
+      margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 14px; background: #f4f6fb;
+      border: 1px solid var(--border);
+    }
+    .status-box.good { background: #eaf6ec; border-color: #b7e0bf; color: var(--green); }
+    .status-box.bad { background: #fbeaea; border-color: #e6b7b7; color: var(--red); }
+    video, canvas { width: 100%; border-radius: 12px; background: #000; display: block; }
+    .hidden { display: none; }
+    .center { text-align: center; }
+    .small { font-size: 12px; color: var(--muted); margin-top: 14px; line-height: 1.5; }
+    .pill { display:inline-block; padding: 3px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; color:#fff; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="brand">
+      <h1>Presenz</h1>
+      <span>On-site attendance check-in</span>
+    </div>
+
+    <!-- LOGIN -->
+    <section id="login" class="card">
+      <h2>Sign in</h2>
+      <label for="id">Email or username</label>
+      <input id="id" type="text" autocomplete="username" placeholder="employee@trinitytech.local" />
+      <label for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Password" />
+      <button class="btn" id="login-btn">Sign in</button>
+      <div class="msg err" id="login-msg"></div>
+      <div class="small">Use your Trinity Technologies account. Attendance requires being inside the office geofence.</div>
+    </section>
+
+    <!-- CHECK IN -->
+    <section id="checkin" class="card hidden">
+      <h2>Record attendance</h2>
+      <div id="geo-status" class="status-box info">Tap “Check location” to begin.</div>
+      <button class="btn ghost" id="loc-btn">Check location</button>
+
+      <div id="camera-wrap" class="hidden">
+        <label>Live selfie</label>
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas" class="hidden"></canvas>
+        <div class="row" style="margin-top:14px">
+          <button class="btn arrival" id="arrival-btn">Capture ARRIVAL</button>
+          <button class="btn departure" id="departure-btn">Capture DEPARTURE</button>
+        </div>
+      </div>
+
+      <div class="msg" id="checkin-msg"></div>
+      <button class="btn ghost" id="logout-btn" style="margin-top:18px">Sign out</button>
+      <div class="small">
+        This browser check-in uses your device GPS and camera. The native app adds stronger
+        anti-spoofing; this page is for convenient on-site use and demos.
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const API = '/api/v1';
+    const $ = (id) => document.getElementById(id);
+    let TOKEN = sessionStorage.getItem('presenz_ci_token') || null;
+    let GEOFENCE = null;     // {latitude, longitude, radius_meters}
+    let LAST_FIX = null;     // {latitude, longitude, accuracy}
+    let STREAM = null;
+    const MAX_ACCURACY_M = 30;
+
+    function show(el, on) { el.classList.toggle('hidden', !on); }
+
+    function toRad(d) { return d * Math.PI / 180; }
+    function haversine(aLat, aLon, bLat, bLon) {
+      const R = 6371000;
+      const dLat = toRad(bLat - aLat), dLon = toRad(bLon - aLon);
+      const s = Math.sin(dLat/2)**2 + Math.cos(toRad(aLat))*Math.cos(toRad(bLat))*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1-s));
+    }
+
+    // --- Login ---
+    $('login-btn').addEventListener('click', async () => {
+      $('login-msg').textContent = '';
+      const identifier = $('id').value.trim(), password = $('pw').value;
+      if (!identifier || !password) { $('login-msg').textContent = 'Enter your credentials.'; return; }
+      $('login-btn').disabled = true;
+      try {
+        const res = await fetch(`${API}/auth/login`, {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ identifier, password })
+        });
+        if (!res.ok) { $('login-msg').textContent = res.status===401 ? 'Invalid credentials.' : `Login failed (${res.status}).`; return; }
+        const data = await res.json();
+        TOKEN = data.access_token;
+        sessionStorage.setItem('presenz_ci_token', TOKEN);
+        GEOFENCE = data.office_geofence || null;
+        enterCheckin();
+      } catch (e) {
+        $('login-msg').textContent = 'Could not reach the server.';
+      } finally { $('login-btn').disabled = false; }
+    });
+
+    $('logout-btn').addEventListener('click', () => {
+      TOKEN = null; sessionStorage.removeItem('presenz_ci_token');
+      stopCamera(); show($('checkin'), false); show($('login'), true);
+    });
+
+    function enterCheckin() {
+      show($('login'), false); show($('checkin'), true);
+    }
+
+    // --- Geofence check ---
+    $('loc-btn').addEventListener('click', async () => {
+      const box = $('geo-status');
+      box.className = 'status-box info'; box.textContent = 'Reading GPS…';
+      if (!GEOFENCE) {
+        try {
+          const r = await fetch(`${API}/geofence/me`, { headers: { Authorization: `Bearer ${TOKEN}` } });
+          if (r.ok) GEOFENCE = await r.json();
+        } catch (_) {}
+      }
+      if (!GEOFENCE) { box.className='status-box bad'; box.textContent='No office geofence found for your account.'; return; }
+
+      if (!navigator.geolocation) { box.className='status-box bad'; box.textContent='This browser has no GPS support.'; return; }
+      navigator.geolocation.getCurrentPosition((pos) => {
+        const { latitude, longitude, accuracy } = pos.coords;
+        LAST_FIX = { latitude, longitude, accuracy };
+        const dist = haversine(latitude, longitude, GEOFENCE.latitude, GEOFENCE.longitude);
+        if (accuracy > MAX_ACCURACY_M) {
+          box.className='status-box bad';
+          box.textContent = `GPS accuracy too low (±${Math.round(accuracy)}m). Move to open sky and retry.`;
+          show($('camera-wrap'), false); return;
+        }
+        if (dist > GEOFENCE.radius_meters) {
+          box.className='status-box bad';
+          box.textContent = `You are ${Math.round(dist)}m from the office (allowed ${GEOFENCE.radius_meters}m). Move closer.`;
+          show($('camera-wrap'), false); return;
+        }
+        box.className='status-box good';
+        box.textContent = `Inside geofence — ${Math.round(dist)}m from office. Now capture your selfie.`;
+        startCamera();
+      }, (err) => {
+        box.className='status-box bad';
+        box.textContent = 'Location permission denied or unavailable. Enable location and retry.';
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    });
+
+    async function startCamera() {
+      show($('camera-wrap'), true);
+      if (STREAM) return;
+      try {
+        STREAM = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        $('video').srcObject = STREAM;
+      } catch (e) {
+        $('checkin-msg').className = 'msg err';
+        $('checkin-msg').textContent = 'Camera access denied. Allow camera to capture a selfie.';
+        show($('camera-wrap'), false);
+      }
+    }
+    function stopCamera() {
+      if (STREAM) { STREAM.getTracks().forEach(t => t.stop()); STREAM = null; }
+    }
+
+    // --- Capture + submit ---
+    $('arrival-btn').addEventListener('click', () => submit('ARRIVAL'));
+    $('departure-btn').addEventListener('click', () => submit('DEPARTURE'));
+
+    function captureBlob() {
+      return new Promise((resolve) => {
+        const v = $('video'), c = $('canvas');
+        const w = 800, h = Math.round((v.videoHeight / v.videoWidth) * 800) || 800;
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(v, 0, 0, w, h);
+        c.toBlob((b) => resolve(b), 'image/jpeg', 0.7);
+      });
+    }
+
+    async function submit(eventType) {
+      if (!LAST_FIX) { setMsg('err', 'Check location first.'); return; }
+      $('arrival-btn').disabled = $('departure-btn').disabled = true;
+      setMsg('info', 'Submitting…');
+      try {
+        const blob = await captureBlob();
+        const payload = {
+          client_event_id: crypto.randomUUID(),
+          event_type: eventType,
+          timestamp: new Date().toISOString(),
+          gps_latitude: LAST_FIX.latitude,
+          gps_longitude: LAST_FIX.longitude,
+          accuracy: LAST_FIX.accuracy,
+        };
+        const form = new FormData();
+        form.append('payload', JSON.stringify(payload));
+        form.append('selfie', blob, 'selfie.jpg');
+
+        const res = await fetch(`${API}/attendance/sync`, {
+          method: 'POST', headers: { Authorization: `Bearer ${TOKEN}` }, body: form
+        });
+        if (res.status === 200 || res.status === 201) {
+          const data = await res.json();
+          setMsg('ok', `✓ ${eventType} recorded (${data.status}). You may close this page.`);
+          stopCamera(); show($('camera-wrap'), false);
+          $('geo-status').className = 'status-box good';
+          $('geo-status').textContent = 'Attendance submitted. Tap “Check location” to record another.';
+        } else if (res.status === 401) {
+          setMsg('err', 'Session expired. Please sign in again.');
+        } else {
+          setMsg('err', `Submission failed (HTTP ${res.status}).`);
+        }
+      } catch (e) {
+        setMsg('err', 'Could not submit — network error.');
+      } finally {
+        $('arrival-btn').disabled = $('departure-btn').disabled = false;
+      }
+    }
+
+    function setMsg(kind, text) { const m = $('checkin-msg'); m.className = 'msg ' + kind; m.textContent = text; }
+
+    // Resume session
+    if (TOKEN) enterCheckin();
+  </script>
+</body>
+</html>
