@@ -36,7 +36,7 @@ SEED_OFFICE_LNG = 101.711861
 SEED_OFFICE_RADIUS = 50
 
 SEED_ADMIN = {
-    "email": "admin@trinitytech.local",
+    "email": "admin@trinitytech.com.my",
     "username": "admin",
     "full_name": "Admin",
     "password": "Admin#12345",
@@ -44,9 +44,9 @@ SEED_ADMIN = {
 }
 
 SEED_EMPLOYEES = [
-    {"email": "jauhanur@trinitytech.local", "username": "jauhanur", "full_name": "Jauhanur"},
-    {"email": "fatih@trinitytech.local", "username": "fatih", "full_name": "Fatih"},
-    {"email": "victor@trinitytech.local", "username": "victor", "full_name": "Victor"},
+    {"email": "jauhanur@trinitytech.com.my", "username": "jauhanur", "full_name": "Jauhanur"},
+    {"email": "fatih@trinitytech.com.my", "username": "fatih", "full_name": "Fatih"},
+    {"email": "victor@trinitytech.com.my", "username": "victor", "full_name": "Victor"},
 ]
 EMPLOYEE_PASSWORD = "Employee#12345"
 
