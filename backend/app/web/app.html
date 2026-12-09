@@ -227,8 +227,8 @@
 
         <!-- ===== MY ATTENDANCE (employee) ===== -->
         <div id="page-myatt" class="hidden">
-          <div class="page-head"><h1>My Attendance</h1><div class="date">Today's records</div></div>
-          <div class="panel"><table><thead><tr><th>When</th><th>Type</th><th>Location</th></tr></thead><tbody id="myatt-rows"></tbody></table><div class="foot" id="myatt-msg"></div></div>
+          <div class="page-head"><h1>My Attendance</h1><div class="date">Today's summary</div></div>
+          <div class="panel"><table><thead><tr><th>Date</th><th>Status</th><th>Check In</th><th>Check Out</th><th>Worked</th></tr></thead><tbody id="myatt-rows"></tbody></table><div class="foot" id="myatt-msg"></div></div>
         </div>
 
         <!-- ===== MY PROFILE (everyone) ===== -->
@@ -401,19 +401,25 @@
       const hrs = Math.floor(t.worked_minutes/60), mins = t.worked_minutes%60;
       $('m-worked').textContent = `${String(hrs).padStart(2,'0')}h ${String(mins).padStart(2,'0')}m`;
       const dot=$('st-dot'), txt=$('st-text'), btn=$('act-btn'); dot.className='dot'; btn.disabled=false;
-      if (t.status==='checked_in'){ dot.classList.add('in'); txt.textContent='Checked in'; btn.textContent='Check Out'; btn.className='act checkout'; }
-      else if (t.status==='checked_out'){ dot.classList.add('out'); txt.textContent='Checked out'; btn.textContent='Check In again'; btn.className='act checkin'; }
-      else { txt.textContent='Not checked in'; btn.textContent='Check In'; btn.className='act checkin'; }
+      // Status pill shows the derived day status (Present / Late / Absent).
+      // Button toggles on the live "currently clocked in" flag.
+      let pill = 'Not checked in';
+      if (t.check_in && t.status==='Late') pill = 'Late';
+      else if (t.check_in) pill = 'Present';
+      if (t.checked_in){ dot.classList.add('in'); btn.textContent='Check Out'; btn.className='act checkout'; }
+      else { if (t.check_in) dot.classList.add('out'); btn.textContent = t.check_in ? 'Check In again' : 'Check In'; btn.className='act checkin'; }
+      txt.textContent = pill;
     }
     $('act-btn').addEventListener('click', doCheck);
     async function doCheck(){
       if (!TODAY) return;
-      const endpoint = TODAY.status==='checked_in' ? '/me/checkout' : '/me/checkin';
+      // Toggle on the live clocked-in flag.
+      const endpoint = TODAY.checked_in ? '/me/checkout' : '/me/checkin';
       $('act-btn').disabled=true; $('hero-msg').className='msg'; $('hero-msg').textContent='Recording…';
       const body = await getGps();
       try {
         const res = await api(endpoint, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
-        if (res.status===201||res.status===200){ const d=await res.json(); $('hero-msg').className='msg ok'; $('hero-msg').textContent = d.status==='checked_in'?`Checked in at ${d.time}.`:`Checked out at ${d.time}.`; }
+        if (res.status===201||res.status===200){ const d=await res.json(); $('hero-msg').className='msg ok'; $('hero-msg').textContent = d.action==='checked_in'?`Checked in at ${d.time} — ${d.status}.`:`Checked out at ${d.time}.`; }
         else { const e=await res.json().catch(()=>({detail:`HTTP ${res.status}`})); $('hero-msg').className='msg err'; $('hero-msg').textContent=e.detail||'Failed.'; }
         await loadToday(); await loadSummary(); if (ROLE==='admin') loadAdminOverview();
       } catch(e){ if (e.message!=='unauthorized'){ $('hero-msg').className='msg err'; $('hero-msg').textContent='Could not reach the server.'; } }
@@ -427,9 +433,12 @@
       $('worked-chip').textContent=`${s.worked_days} day${s.worked_days===1?'':'s'} clocked in`; } catch {} }
 
     async function loadMyAtt(){ $('myatt-msg').textContent=''; const tb=$('myatt-rows'); tb.innerHTML=''; if(!TODAY) await loadToday();
-      const rows=[]; if(TODAY&&TODAY.check_in) rows.push({w:TODAY.check_in,t:'ARRIVAL',l:TODAY.office_name}); if(TODAY&&TODAY.check_out) rows.push({w:TODAY.check_out,t:'DEPARTURE',l:TODAY.office_name});
-      if(!rows.length){ $('myatt-msg').textContent='No records today yet.'; return; }
-      for(const r of rows){ const tr=document.createElement('tr'); tr.innerHTML=`<td>Today, ${esc(r.w)}</td><td><span class="st ${r.t}">${r.t}</span></td><td>${esc(r.l||'—')}</td>`; tb.appendChild(tr);} }
+      if(!TODAY || !TODAY.check_in){ $('myatt-msg').textContent='Not checked in today yet.'; return; }
+      const hrs=Math.floor(TODAY.worked_minutes/60), mins=TODAY.worked_minutes%60;
+      const worked=`${String(hrs).padStart(2,'0')}h ${String(mins).padStart(2,'0')}m`;
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>Today</td><td><span class="st ${TODAY.status}">${TODAY.status}</span></td><td>${esc(TODAY.check_in)}</td><td>${TODAY.check_out?esc(TODAY.check_out):'<span class="dash">—</span>'}</td><td>${worked}</td>`;
+      tb.appendChild(tr); }
 
     /* Admin overview */
     async function loadAdminOverview(){

@@ -14,7 +14,8 @@ class ProfileOut(BaseModel):
 
 class TodayStatusOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    status: Literal["not_checked_in", "checked_in", "checked_out"]
+    status: Literal["Present", "Late", "Absent"]
+    checked_in: bool
     check_in: str | None
     check_out: str | None
     worked_minutes: int
@@ -38,5 +39,6 @@ class CheckEventIn(BaseModel):
 
 
 class CheckEventOut(BaseModel):
-    status: Literal["checked_in", "checked_out"]
+    action: Literal["checked_in", "checked_out"]
+    status: Literal["Present", "Late", "Absent"]  # derived day status
     time: str  # "HH:MM" local

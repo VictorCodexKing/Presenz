@@ -1,7 +1,7 @@
 """Employee self-service router.
 
-Lets a signed-in employee read their own attendance and perform one-tap check-in/out.
-All endpoints are scoped to the current user — no admin privileges, no access to others.
+One-tap check-in/out that upserts a single daily row (spam-proof), plus personal reads.
+All endpoints are scoped to the current user.
 """
 from datetime import datetime, timedelta, timezone
 
@@ -66,13 +66,12 @@ def check_in(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> CheckEventOut:
-    # Free toggle: always allowed. Recording another ARRIVAL after an accidental checkout
-    # restores "checked in" (In = earliest arrival of the day, so the original In is kept).
-    rec = me_service.record_event(
-        db, current_user, event_type="ARRIVAL",
+    # Spam-proof: upserts today's single row (earliest arrival kept).
+    row = me_service.check_in(
+        db, current_user,
         latitude=body.latitude, longitude=body.longitude, accuracy=body.accuracy,
     )
-    return CheckEventOut(status="checked_in", time=_local_hhmm(rec.event_timestamp))
+    return CheckEventOut(action="checked_in", status=row.status, time=_local_hhmm(row.time_in))
 
 
 @router.post("/checkout", response_model=CheckEventOut, status_code=status.HTTP_201_CREATED)
@@ -81,9 +80,8 @@ def check_out(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> CheckEventOut:
-    # Free toggle: always allowed (Out = latest departure of the day).
-    rec = me_service.record_event(
-        db, current_user, event_type="DEPARTURE",
+    row = me_service.check_out(
+        db, current_user,
         latitude=body.latitude, longitude=body.longitude, accuracy=body.accuracy,
     )
-    return CheckEventOut(status="checked_out", time=_local_hhmm(rec.event_timestamp))
+    return CheckEventOut(action="checked_out", status=row.status, time=_local_hhmm(row.time_out))

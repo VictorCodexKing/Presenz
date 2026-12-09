@@ -31,12 +31,13 @@ def test_profile(client):
     assert d["office_name"] == "Test HQ"
 
 
-def test_today_starts_not_checked_in(client):
+def test_today_starts_absent(client):
     t = _login(client, "emp@test.local", "emp-pw")
     r = client.get("/api/v1/me/today", headers=_auth(t))
     assert r.status_code == 200
     d = r.json()
-    assert d["status"] == "not_checked_in"
+    assert d["status"] == "Absent"
+    assert d["checked_in"] is False
     assert d["check_in"] is None and d["check_out"] is None
     assert d["worked_minutes"] == 0
 
@@ -44,58 +45,56 @@ def test_today_starts_not_checked_in(client):
 def test_one_tap_checkin_then_checkout_flow(client):
     t = _login(client, "emp@test.local", "emp-pw")
 
-    # Check in
     r1 = client.post("/api/v1/me/checkin", headers=_auth(t), json={})
     assert r1.status_code == 201, r1.text
-    assert r1.json()["status"] == "checked_in"
+    assert r1.json()["action"] == "checked_in"
+    assert r1.json()["status"] in ("Present", "Late")
 
-    # Status now checked_in
     today = client.get("/api/v1/me/today", headers=_auth(t)).json()
-    assert today["status"] == "checked_in"
+    assert today["checked_in"] is True
     assert today["check_in"] is not None
     assert today["check_out"] is None
 
-    # Check out (with optional GPS)
     r3 = client.post(
         "/api/v1/me/checkout",
         headers=_auth(t),
         json={"latitude": 3.157764, "longitude": 101.711861, "accuracy": 9.0},
     )
     assert r3.status_code == 201
-    assert r3.json()["status"] == "checked_out"
+    assert r3.json()["action"] == "checked_out"
 
     today2 = client.get("/api/v1/me/today", headers=_auth(t)).json()
-    assert today2["status"] == "checked_out"
+    assert today2["checked_in"] is False
     assert today2["check_out"] is not None
 
 
-def test_free_toggle_checkin_after_checkout_restores_checked_in(client):
-    """Option A: the button is never locked. Checking in again after an accidental
-    checkout restores 'checked_in' and keeps the original (earliest) check-in time."""
-    t = _login(client, "emp@test.local", "emp-pw")
+def test_spam_does_not_create_many_rows(client, db_session):
+    """Core anti-abuse guarantee: repeated taps upsert ONE daily row, not many."""
+    from app.models import DailyAttendance
 
+    t = _login(client, "emp@test.local", "emp-pw")
+    for _ in range(6):
+        client.post("/api/v1/me/checkin", headers=_auth(t), json={})
+        client.post("/api/v1/me/checkout", headers=_auth(t), json={})
+
+    rows = db_session.query(DailyAttendance).all()
+    assert len(rows) == 1  # one consolidated row despite 12 taps
+
+
+def test_checkin_after_checkout_keeps_earliest_in(client):
+    """Earliest arrival wins; a later re-tap cannot erase the original in-time."""
+    t = _login(client, "emp@test.local", "emp-pw")
     client.post("/api/v1/me/checkin", headers=_auth(t), json={})
     first_in = client.get("/api/v1/me/today", headers=_auth(t)).json()["check_in"]
 
-    # Accidental checkout
     client.post("/api/v1/me/checkout", headers=_auth(t), json={})
-    assert client.get("/api/v1/me/today", headers=_auth(t)).json()["status"] == "checked_out"
+    assert client.get("/api/v1/me/today", headers=_auth(t)).json()["checked_in"] is False
 
-    # Check in again — always allowed, back to checked_in
-    r = client.post("/api/v1/me/checkin", headers=_auth(t), json={})
-    assert r.status_code == 201
+    # Re-check-in: back to clocked-in, original earliest in-time preserved.
+    client.post("/api/v1/me/checkin", headers=_auth(t), json={})
     after = client.get("/api/v1/me/today", headers=_auth(t)).json()
-    assert after["status"] == "checked_in"
-    # Earliest arrival is preserved as the In time.
+    assert after["checked_in"] is True
     assert after["check_in"] == first_in
-
-
-def test_checkout_without_checkin_is_allowed(client):
-    """Free toggle: checkout no longer requires a prior check-in (returns 201)."""
-    t = _login(client, "emp@test.local", "emp-pw")
-    r = client.post("/api/v1/me/checkout", headers=_auth(t), json={})
-    assert r.status_code == 201
-    assert r.json()["status"] == "checked_out"
 
 
 def test_summary_counts_only_clocked_in_days(client):

@@ -4,7 +4,8 @@ Importing the models here ensures they are all registered on `Base.metadata` bef
 Alembic autogenerate or `create_all` runs.
 """
 from app.models.attendance import AttendanceRecord
+from app.models.daily_attendance import DailyAttendance
 from app.models.office import Office
 from app.models.user import User
 
-__all__ = ["User", "Office", "AttendanceRecord"]
+__all__ = ["User", "Office", "AttendanceRecord", "DailyAttendance"]
