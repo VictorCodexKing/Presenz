@@ -1,5 +1,5 @@
 """FastAPI application factory and router mounting."""
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.responses import FileResponse, RedirectResponse
 
 from app.core.config import settings
@@ -22,6 +22,22 @@ def create_app() -> FastAPI:
     @app.get("/", include_in_schema=False)
     def web_root() -> FileResponse:
         return FileResponse(WEB_DIR / "app.html")
+
+    # Brand logo. Serves a real image file (logo.png/svg/jpg) dropped into app/web/ if
+    # present; otherwise 404 so the frontend falls back to its inline SVG.
+    @app.get("/logo", include_in_schema=False)
+    def brand_logo() -> Response:
+        for name, media in (
+            ("logo.png", "image/png"),
+            ("logo.svg", "image/svg+xml"),
+            ("logo.jpg", "image/jpeg"),
+            ("logo.jpeg", "image/jpeg"),
+            ("logo.webp", "image/webp"),
+        ):
+            path = WEB_DIR / name
+            if path.is_file():
+                return FileResponse(path, media_type=media)
+        return Response(status_code=404)
 
     # Legacy paths now point at the unified app (kept so old links/QRs still work).
     @app.get("/portal", include_in_schema=False)

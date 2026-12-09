@@ -193,7 +193,7 @@
   <!-- APP -->
   <section id="app-view" class="hidden">
     <aside class="sidebar">
-      <div class="brand"><div class="logo-mark"></div><div class="logo-text"><div class="t">Daily Pulse</div><div class="s" id="side-sub">Workspace</div></div></div>
+      <div class="brand"><div class="logo-mark"></div><div class="logo-text"><div class="t">Daily Pulse</div></div></div>
       <div class="side-label">WORKSPACE</div>
       <nav class="nav" id="nav"><!-- filled by role --></nav>
     </aside>
@@ -426,7 +426,7 @@
       $('login-view').classList.add('hidden'); $('app-view').classList.remove('hidden');
       buildNav(); startClock();
       $('rolechip').textContent = ROLE;
-      $('side-sub').textContent = ROLE === 'admin' ? 'Admin console' : 'Employee';
+
       // Admin-only overview widgets
       $('admin-stats').classList.toggle('hidden', ROLE !== 'admin');
       $('admin-today').classList.toggle('hidden', ROLE !== 'admin');
@@ -708,8 +708,19 @@
 </svg>`;
 
     function paintLogos(){
+      // Prefer a real image at /logo (drop logo.png into app/web/). If it 404s or fails
+      // to load, fall back to the inline SVG so the brand never looks broken.
       document.querySelectorAll('.logo-mark, .brand-logo').forEach(el => {
-        if (!el.querySelector('svg')) el.innerHTML = LOGO_SVG;
+        if (el.dataset.painted) return;
+        el.dataset.painted = '1';
+        const img = new Image();
+        img.alt = 'Daily Pulse';
+        img.style.width = '100%';
+        img.style.height = '100%';
+        img.style.objectFit = 'contain';
+        img.onload = () => { el.innerHTML = ''; el.appendChild(img); };
+        img.onerror = () => { el.innerHTML = LOGO_SVG; };
+        img.src = '/logo';
       });
     }
     paintLogos();
