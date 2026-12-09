@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Presenz — Attendance</title>
+  <title>Daily Pulse — Attendance</title>
   <style>
     :root {
       --primary: #7c5cff; --primary-600: #6a46f0; --primary-700: #5a37d6;
@@ -31,7 +31,8 @@
     #login-view { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px; }
     .login-card { width: 100%; max-width: 400px; background: var(--panel); border: 1px solid var(--border); border-radius: 20px; padding: 32px; box-shadow: var(--shadow); }
     .logo { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
-    .logo-mark { width: 44px; height: 44px; border-radius: 13px; flex: none; background: linear-gradient(135deg, var(--primary), var(--amber)); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 21px; box-shadow: 0 8px 18px -8px rgba(124,92,255,.6); }
+    .logo-mark { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; }
+    .logo-mark svg { width: 100%; height: 100%; display: block; }
     .logo-text .t { font-weight: 800; font-size: 17px; } .logo-text .s { font-size: 12px; color: var(--muted); }
     h2 { margin: 6px 0 4px; font-size: 21px; }
     .login-card p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
@@ -52,7 +53,7 @@
     #app-view { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
     .sidebar { background: var(--panel); border-right: 1px solid var(--border); padding: 20px 16px; }
     .sidebar .brand { display: flex; align-items: center; gap: 12px; padding: 6px 8px 18px; border-bottom: 1px solid var(--border-soft); margin-bottom: 16px; }
-    .brand .logo-mark { width: 40px; height: 40px; font-size: 19px; }
+    .brand .logo-mark { width: 40px; height: 40px; }
     .side-label { font-size: 11px; letter-spacing: 1.2px; color: var(--muted-2); font-weight: 700; padding: 0 12px 8px; }
     .nav { display: flex; flex-direction: column; gap: 4px; }
     .nav a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 11px; color: var(--muted); font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; transition: background .12s, color .12s; }
@@ -62,6 +63,8 @@
 
     .topbar { display: flex; align-items: center; justify-content: space-between; padding: 15px 30px; border-bottom: 1px solid var(--border); background: var(--panel); }
     .topbar .brand-row { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+    .topbar .brand-logo { width: 26px; height: 26px; display: inline-flex; }
+    .topbar .brand-logo svg { width: 100%; height: 100%; }
     .topbar .icons { display: flex; align-items: center; gap: 12px; color: var(--muted); }
     .rolechip { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; background: var(--active); color: var(--primary-700); }
     .avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg,var(--primary),var(--amber)); color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; }
@@ -172,7 +175,7 @@
   <!-- LOGIN -->
   <section id="login-view">
     <div class="login-card">
-      <div class="logo"><div class="logo-mark">🗓️</div><div class="logo-text"><div class="t">Attendance</div><div class="s">Trinity Technologies workspace</div></div></div>
+      <div class="logo"><div class="logo-mark"></div><div class="logo-text"><div class="t">Daily Pulse</div><div class="s">Trinity Technologies workspace</div></div></div>
       <h2>Welcome back</h2>
       <p>Sign in with your Trinity Technologies account.</p>
       <form id="login-form">
@@ -190,14 +193,14 @@
   <!-- APP -->
   <section id="app-view" class="hidden">
     <aside class="sidebar">
-      <div class="brand"><div class="logo-mark">🗓️</div><div class="logo-text"><div class="t">Attendance</div><div class="s" id="side-sub">Workspace</div></div></div>
+      <div class="brand"><div class="logo-mark"></div><div class="logo-text"><div class="t">Daily Pulse</div><div class="s" id="side-sub">Workspace</div></div></div>
       <div class="side-label">WORKSPACE</div>
       <nav class="nav" id="nav"><!-- filled by role --></nav>
     </aside>
 
     <div>
       <div class="topbar">
-        <div class="brand-row">🗓️ Attendance</div>
+        <div class="brand-row"><span class="brand-logo"></span> Daily Pulse</div>
         <div class="icons"><span class="rolechip" id="rolechip">—</span><span title="Notifications">🔔</span><span class="avatar" id="avatar">U</span><a class="btn ghost" id="logout">Sign out</a></div>
       </div>
 
@@ -667,6 +670,40 @@
     }
 
     function setFoot(id, text, isErr){ const el=$(id); el.textContent=text; el.style.color = isErr ? 'var(--red)' : 'var(--green)'; }
+
+    /* ---------- Brand logo (flame-in-hexagon) ---------- */
+    const LOGO_SVG = `
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Daily Pulse logo">
+  <defs>
+    <linearGradient id="dp-flame" x1="300" y1="820" x2="720" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1769c4"/>
+      <stop offset="0.55" stop-color="#1f8f9e"/>
+      <stop offset="1" stop-color="#2fae63"/>
+    </linearGradient>
+    <linearGradient id="dp-hex" x1="150" y1="150" x2="880" y2="880" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d7dde3"/>
+    </linearGradient>
+  </defs>
+  <!-- hexagon plate -->
+  <polygon points="512,40 894,260 894,700 512,920 130,700 130,260"
+           fill="url(#dp-hex)" stroke="#12283f" stroke-width="40" stroke-linejoin="round"/>
+  <!-- flame -->
+  <path d="M560 210 C560 360 690 430 690 580 C690 700 610 775 512 775 C408 775 330 695 330 585
+           C330 505 378 470 410 430 C430 520 470 500 470 440 C470 360 520 300 560 210 Z"
+        fill="url(#dp-flame)"/>
+  <!-- inner droplet -->
+  <path d="M512 520 C560 575 585 615 585 668 C585 724 544 760 512 760 C480 760 439 724 439 668
+           C439 615 464 575 512 520 Z"
+        fill="#5cb531"/>
+</svg>`;
+
+    function paintLogos(){
+      document.querySelectorAll('.logo-mark, .brand-logo').forEach(el => {
+        if (!el.querySelector('svg')) el.innerHTML = LOGO_SVG;
+      });
+    }
+    paintLogos();
 
     /* Boot */
     if (store.token) enterApp(); else $('login-view').classList.remove('hidden');
