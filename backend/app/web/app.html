@@ -132,11 +132,39 @@
     .mono { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
     .placeholder { text-align:center; color: var(--muted); padding: 30px 0; }
 
+    /* Calendar */
+    .cal-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+    .cal-head .mlabel { font-size:18px; font-weight:800; }
+    .cal-nav button { background:#fff; border:1px solid var(--border); border-radius:10px; padding:7px 12px; cursor:pointer; font-size:15px; }
+    .cal-nav button:hover { background:var(--cream-2); }
+    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; }
+    .cal-dow { text-align:center; font-size:11px; font-weight:700; color:var(--muted-2); text-transform:uppercase; letter-spacing:.5px; padding-bottom:4px; }
+    .cal-cell { border:1px solid var(--border); border-radius:12px; min-height:74px; padding:8px 9px; background:var(--panel); position:relative; display:flex; flex-direction:column; gap:3px; }
+    .cal-cell.empty { background:transparent; border:0; }
+    .cal-cell .dnum { font-size:13px; font-weight:700; color:var(--ink); }
+    .cal-cell .tag { font-size:10.5px; font-weight:700; border-radius:6px; padding:2px 5px; align-self:flex-start; }
+    .cal-cell .sub { font-size:10px; color:var(--muted); }
+    .cal-cell.today { outline:2px solid var(--primary); outline-offset:1px; }
+    .k-Present { background:#eef9f1; } .k-Present .tag { background:#d4f0dd; color:var(--green); }
+    .k-Late { background:#fdf3e6; } .k-Late .tag { background:#fbe4c4; color:var(--amber); }
+    .k-Absent { background:#fdeeee; } .k-Absent .tag { background:#f7d4d4; color:var(--red); }
+    .k-Leave { background:#eef0fb; } .k-Leave .tag { background:#dcd9fb; color:var(--primary-700); }
+    .k-Holiday { background:#fef6ec; } .k-Holiday .tag { background:#f6e2c4; color:#9a6212; }
+    .k-Weekend { background:#f6f4f1; } .k-Weekend .tag { background:#e6e1da; color:var(--muted); }
+    .k-Upcoming { background:#fff; } .k-Upcoming .tag { background:#eef0f4; color:var(--muted-2); }
+    .legend { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+    .legend span { font-size:11px; padding:3px 9px; border-radius:999px; font-weight:600; }
+    .form-row { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+    .form-row .field { display:flex; flex-direction:column; } .form-row select, .form-row input { padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:14px; background:#fffaf5; }
+    .badge { font-size:11px; font-weight:700; padding:2px 9px; border-radius:999px; }
+    .badge.pending { background:#fdf3e6; color:var(--amber); } .badge.approved { background:#eef9f1; color:var(--green); } .badge.rejected { background:#fdeeee; color:var(--red); }
+
     @media (max-width: 760px) {
       #app-view { grid-template-columns: 1fr; }
       .sidebar { display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); }
       .sidebar .brand, .side-label { display: none; } .nav { flex-direction: row; }
       .hero .clock { font-size: 42px; } .stats { grid-template-columns: 1fr 1fr; }
+      .cal-cell { min-height:58px; } .cal-cell .sub { display:none; }
     }
   </style>
 </head>
@@ -277,11 +305,67 @@
         <div id="page-settings" class="hidden">
           <div class="page-head"><h1>Settings</h1><div class="date">Workspace configuration</div></div>
           <div class="panel"><table><tbody>
-            <tr><td class="name" style="width:220px">Work hours</td><td>09:00 – 18:00</td></tr>
+            <tr><td class="name" style="width:220px">Work hours</td><td>09:00 – 18:00 (Mon–Fri)</td></tr>
             <tr><td class="name">Timezone</td><td>Malaysia Time (UTC+8)</td></tr>
             <tr><td class="name">Late after</td><td>09:00</td></tr>
             <tr><td class="name">Office geofence</td><td class="mono" id="set-geo">—</td></tr>
           </tbody></table></div>
+        </div>
+
+        <!-- ===== CALENDAR (everyone) ===== -->
+        <div id="page-calendar" class="hidden">
+          <div class="page-head"><h1>Calendar</h1><div class="date">Your month at a glance</div></div>
+          <div class="panel">
+            <div class="cal-head">
+              <div class="mlabel" id="cal-month">—</div>
+              <div class="cal-nav"><button id="cal-prev">‹</button> <button id="cal-today">Today</button> <button id="cal-next">›</button></div>
+            </div>
+            <div class="cal-grid" id="cal-dows"></div>
+            <div class="cal-grid" id="cal-grid" style="margin-top:8px"></div>
+            <div class="legend">
+              <span class="k-Present" style="background:#d4f0dd;color:var(--green)">Present</span>
+              <span class="k-Late" style="background:#fbe4c4;color:var(--amber)">Late</span>
+              <span class="k-Absent" style="background:#f7d4d4;color:var(--red)">Absent</span>
+              <span class="k-Leave" style="background:#dcd9fb;color:var(--primary-700)">Leave</span>
+              <span class="k-Holiday" style="background:#f6e2c4;color:#9a6212">Holiday</span>
+              <span class="k-Weekend" style="background:#e6e1da;color:var(--muted)">Weekend</span>
+            </div>
+          </div>
+
+          <!-- Request leave (employees) -->
+          <div class="panel" id="leave-request-panel" style="margin-top:18px">
+            <h3>Request leave</h3>
+            <div class="form-row">
+              <div class="field"><label>Type</label><select id="lv-type"><option value="annual">Annual</option><option value="medical">Medical</option><option value="unpaid">Unpaid</option></select></div>
+              <div class="field"><label>From</label><input id="lv-from" type="date" /></div>
+              <div class="field"><label>To</label><input id="lv-to" type="date" /></div>
+              <div class="field" style="flex:1;min-width:160px"><label>Reason (optional)</label><input id="lv-reason" type="text" placeholder="e.g. family trip" /></div>
+              <button class="btn" id="lv-submit">Submit request</button>
+            </div>
+            <div class="foot" id="lv-msg"></div>
+            <div style="margin-top:14px"><table><thead><tr><th>Type</th><th>From</th><th>To</th><th>Status</th></tr></thead><tbody id="lv-rows"></tbody></table></div>
+          </div>
+
+          <!-- Manage holidays (admins) -->
+          <div class="panel hidden" id="holiday-panel" style="margin-top:18px">
+            <h3>Public holidays</h3>
+            <div class="form-row">
+              <div class="field"><label>Date</label><input id="hol-date" type="date" /></div>
+              <div class="field" style="flex:1;min-width:200px"><label>Name</label><input id="hol-name" type="text" placeholder="e.g. Hari Raya" /></div>
+              <button class="btn" id="hol-add">Add holiday</button>
+            </div>
+            <div class="foot" id="hol-msg"></div>
+            <div style="margin-top:14px"><table><thead><tr><th>Date</th><th>Name</th><th></th></tr></thead><tbody id="hol-rows"></tbody></table></div>
+          </div>
+        </div>
+
+        <!-- ===== LEAVE REQUESTS (admin inbox) ===== -->
+        <div id="page-leaveadmin" class="hidden">
+          <div class="page-head"><h1>Leave Requests</h1><div class="date">Approve or reject employee leave</div></div>
+          <div class="panel">
+            <table><thead><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Reason</th><th>Status</th><th></th></tr></thead><tbody id="la-rows"></tbody></table>
+            <div class="foot" id="la-msg"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -304,6 +388,8 @@
       admin: [
         { p:'overview', ic:'▦', label:'Overview' },
         { p:'attendance', ic:'🗓', label:'Attendance' },
+        { p:'calendar', ic:'📅', label:'Calendar' },
+        { p:'leaveadmin', ic:'📨', label:'Leave Requests' },
         { p:'employees', ic:'👥', label:'Employees' },
         { p:'reports', ic:'🗎', label:'Reports' },
         { p:'settings', ic:'⚙', label:'Settings' },
@@ -311,6 +397,7 @@
       ],
       employee: [
         { p:'overview', ic:'▦', label:'Overview' },
+        { p:'calendar', ic:'📅', label:'Calendar' },
         { p:'myatt', ic:'🗓', label:'My Attendance' },
         { p:'profile', ic:'👤', label:'My Profile' },
       ],
@@ -364,7 +451,7 @@
 
     function showPage(page){
       document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.page===page));
-      ['overview','myatt','profile','attendance','employees','reports','settings'].forEach(p => {
+      ['overview','myatt','profile','attendance','employees','reports','settings','calendar','leaveadmin'].forEach(p => {
         const el = $(`page-${p}`); if (el) el.classList.toggle('hidden', p!==page);
       });
       if (page==='overview'){ loadToday().then(loadSummary); if (ROLE==='admin') loadAdminOverview(); }
@@ -373,6 +460,8 @@
       if (page==='employees') loadEmployees();
       if (page==='reports') loadReports();
       if (page==='settings') loadSettings();
+      if (page==='calendar') loadCalendarPage();
+      if (page==='leaveadmin') loadLeaveAdmin();
     }
 
     async function api(path, opts={}){
@@ -484,6 +573,100 @@
     async function downloadCsv(params){ params.set('fmt','csv');
       try { const res=await api(`/admin/export?${params.toString()}`); if(!res.ok) return; const blob=await res.blob();
         const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='attendance_export.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href); } catch {} }
+
+    /* ---------- Calendar ---------- */
+    let CAL_YM = null; // {y, m} currently viewed (m is 1-12)
+    const DOW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+    function initCalMonth(){ const d = mytNow(); CAL_YM = { y:d.getFullYear(), m:d.getMonth()+1 }; }
+    $('cal-prev').addEventListener('click', ()=>{ shiftMonth(-1); });
+    $('cal-next').addEventListener('click', ()=>{ shiftMonth(1); });
+    $('cal-today').addEventListener('click', ()=>{ initCalMonth(); renderCalendar(); });
+    function shiftMonth(delta){ let m=CAL_YM.m+delta, y=CAL_YM.y; if(m<1){m=12;y--;} if(m>12){m=1;y++;} CAL_YM={y,m}; renderCalendar(); }
+
+    async function loadCalendarPage(){
+      if (!CAL_YM) initCalMonth();
+      // Show the right sub-panel per role.
+      $('leave-request-panel').classList.toggle('hidden', ROLE==='admin');
+      $('holiday-panel').classList.toggle('hidden', ROLE!=='admin');
+      // Dow header once.
+      const dows=$('cal-dows'); if(!dows.childElementCount){ for(const d of DOW){ const el=document.createElement('div'); el.className='cal-dow'; el.textContent=d; dows.appendChild(el);} }
+      await renderCalendar();
+      if (ROLE==='admin') loadHolidays(); else loadMyLeave();
+    }
+
+    async function renderCalendar(){
+      const ym = `${CAL_YM.y}-${String(CAL_YM.m).padStart(2,'0')}`;
+      $('cal-month').textContent = `${MONTHS[CAL_YM.m-1]} ${CAL_YM.y}`;
+      let days = [];
+      try { const res = await api(`/me/calendar?month=${ym}`); if (res.ok) days = await res.json(); } catch {}
+      const byDay = {}; for (const d of days) byDay[d.day] = d;
+
+      const grid = $('cal-grid'); grid.innerHTML='';
+      const first = new Date(CAL_YM.y, CAL_YM.m-1, 1);
+      // Monday-first offset.
+      let lead = (first.getDay()+6)%7;
+      for (let i=0;i<lead;i++){ const c=document.createElement('div'); c.className='cal-cell empty'; grid.appendChild(c); }
+      const daysInMonth = new Date(CAL_YM.y, CAL_YM.m, 0).getDate();
+      const todayIso = mytNow().toISOString().slice(0,10);
+      for (let dn=1; dn<=daysInMonth; dn++){
+        const iso = `${ym}-${String(dn).padStart(2,'0')}`;
+        const info = byDay[iso] || { kind:'Upcoming', label:null };
+        const c=document.createElement('div'); c.className=`cal-cell k-${info.kind}` + (iso===todayIso?' today':'');
+        let sub = '';
+        if (info.kind==='Present'||info.kind==='Late') sub = info.check_in ? `${info.check_in}${info.check_out?'–'+info.check_out:''}` : '';
+        else if (info.label) sub = info.label;
+        c.innerHTML = `<div class="dnum">${dn}</div>`+
+          (info.kind!=='Upcoming' ? `<div class="tag">${info.kind}</div>` : '')+
+          (sub ? `<div class="sub">${esc(sub)}</div>` : '');
+        grid.appendChild(c);
+      }
+    }
+
+    /* ---------- Employee leave ---------- */
+    $('lv-submit').addEventListener('click', submitLeave);
+    async function submitLeave(){
+      const type=$('lv-type').value, from=$('lv-from').value, to=$('lv-to').value||$('lv-from').value, reason=$('lv-reason').value;
+      if(!from){ setFoot('lv-msg','Pick a start date.',true); return; }
+      try {
+        const res = await api('/me/leave', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ leave_type:type, start_date:from, end_date:to, reason:reason||null }) });
+        if (res.status===201){ setFoot('lv-msg','Request submitted — pending approval.',false); $('lv-reason').value=''; loadMyLeave(); }
+        else { const e=await res.json().catch(()=>({})); setFoot('lv-msg', e.detail||'Failed to submit.', true); }
+      } catch { setFoot('lv-msg','Could not reach the server.',true); }
+    }
+    async function loadMyLeave(){
+      try { const res=await api('/me/leave'); if(!res.ok) return; const rows=await res.json(); const tb=$('lv-rows'); tb.innerHTML='';
+        for(const r of rows){ const tr=document.createElement('tr'); tr.innerHTML=`<td style="text-transform:capitalize">${esc(r.leave_type)}</td><td>${r.start_date}</td><td>${r.end_date}</td><td><span class="badge ${r.status}">${r.status}</span></td>`; tb.appendChild(tr);} } catch {}
+    }
+
+    /* ---------- Admin holidays ---------- */
+    $('hol-add').addEventListener('click', addHoliday);
+    async function addHoliday(){
+      const d=$('hol-date').value, n=$('hol-name').value.trim();
+      if(!d||!n){ setFoot('hol-msg','Enter a date and name.',true); return; }
+      try { const res=await api('/admin/holidays', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ holiday_date:d, name:n }) });
+        if(res.status===201){ setFoot('hol-msg','Holiday added.',false); $('hol-name').value=''; loadHolidays(); renderCalendar(); }
+        else { const e=await res.json().catch(()=>({})); setFoot('hol-msg', e.detail||'Failed.', true); } } catch { setFoot('hol-msg','Server error.',true); }
+    }
+    async function loadHolidays(){
+      try { const res=await api('/admin/holidays'); if(!res.ok) return; const rows=await res.json(); const tb=$('hol-rows'); tb.innerHTML='';
+        for(const h of rows){ const tr=document.createElement('tr'); tr.innerHTML=`<td>${h.holiday_date}</td><td>${esc(h.name)}</td><td style="text-align:right"><a data-id="${h.id}" class="hol-del" style="color:var(--red);cursor:pointer">Remove</a></td>`; tb.appendChild(tr);} 
+        document.querySelectorAll('.hol-del').forEach(a=>a.addEventListener('click', async()=>{ await api(`/admin/holidays/${a.dataset.id}`, {method:'DELETE'}); loadHolidays(); renderCalendar(); })); } catch {}
+    }
+
+    /* ---------- Admin leave inbox ---------- */
+    async function loadLeaveAdmin(){
+      $('la-msg').textContent=''; try { const res=await api('/admin/leave'); if(!res.ok){ $('la-msg').textContent=`Failed (HTTP ${res.status}).`; return; } const rows=await res.json(); const tb=$('la-rows'); tb.innerHTML='';
+        if(!rows.length){ $('la-msg').textContent='No leave requests.'; }
+        for(const r of rows){ const tr=document.createElement('tr');
+          const actions = r.status==='pending' ? `<a data-id="${r.id}" data-dec="approved" class="lv-dec" style="color:var(--green);cursor:pointer;margin-right:10px">Approve</a><a data-id="${r.id}" data-dec="rejected" class="lv-dec" style="color:var(--red);cursor:pointer">Reject</a>` : '';
+          tr.innerHTML=`<td class="name">${esc(r.employee_name||'—')}</td><td style="text-transform:capitalize">${esc(r.leave_type)}</td><td>${r.start_date}</td><td>${r.end_date}</td><td>${esc(r.reason||'—')}</td><td><span class="badge ${r.status}">${r.status}</span></td><td>${actions}</td>`; tb.appendChild(tr); }
+        document.querySelectorAll('.lv-dec').forEach(a=>a.addEventListener('click', async()=>{ await api(`/admin/leave/${a.dataset.id}/decision`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({decision:a.dataset.dec})}); loadLeaveAdmin(); }));
+      } catch(e){ if(e.message!=='unauthorized') $('la-msg').textContent='Could not reach the server.'; }
+    }
+
+    function setFoot(id, text, isErr){ const el=$(id); el.textContent=text; el.style.color = isErr ? 'var(--red)' : 'var(--green)'; }
 
     /* Boot */
     if (store.token) enterApp(); else $('login-view').classList.remove('hidden');

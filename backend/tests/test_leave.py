@@ -103,3 +103,11 @@ def test_leave_endpoints_require_admin(client):
     emp = _login(client, "emp@test.local", "emp-pw")
     assert client.get("/api/v1/admin/leave", headers=_auth(emp)).status_code == 403
     assert client.post("/api/v1/admin/holidays", headers=_auth(emp), json={"holiday_date": "2026-12-25", "name": "X"}).status_code == 403
+
+
+def test_app_has_calendar_ui(client):
+    body = client.get("/").text
+    assert "/me/calendar" in body
+    assert "Request leave" in body
+    assert "Public holidays" in body
+    assert "Leave Requests" in body
