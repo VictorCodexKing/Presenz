@@ -200,7 +200,7 @@
 
     <div>
       <div class="topbar">
-        <div class="brand-row"><span class="brand-logo"></span> Daily Pulse</div>
+        <div class="brand-row"></div>
         <div class="icons"><span class="rolechip" id="rolechip">—</span><span title="Notifications">🔔</span><span class="avatar" id="avatar">U</span><a class="btn ghost" id="logout">Sign out</a></div>
       </div>
 
@@ -220,17 +220,17 @@
           <!-- Personal check-in block (EVERYONE, incl. admin — admins work too) -->
           <div class="grid" id="my-block">
             <div class="hero">
-              <div class="top"><span class="lbl">My attendance today</span><span class="status"><span class="dot" id="st-dot"></span><span id="st-text">Not checked in</span></span></div>
+              <div class="top"><span class="lbl">My attendance today</span><span class="status"><span class="dot" id="st-dot"></span><span id="st-text">Not clocked in</span></span></div>
               <div class="clock" id="clock">--:--:--</div>
               <div class="tz">Malaysia Time (MYT)</div>
-              <button class="act checkin" id="act-btn">Check In</button>
+              <button class="act checkin" id="act-btn">Clock In</button>
               <div class="office" id="office">📍 —</div>
               <div class="msg" id="hero-msg"></div>
             </div>
             <div class="side-col">
               <div class="trio">
-                <div class="mini c1"><div class="ic">⤵</div><div class="l">Check In</div><div class="v" id="m-in">--:--</div></div>
-                <div class="mini c2"><div class="ic">⤴</div><div class="l">Check Out</div><div class="v" id="m-out">--:--</div></div>
+                <div class="mini c1"><div class="ic">⤵</div><div class="l">Clock In</div><div class="v" id="m-in">--:--</div></div>
+                <div class="mini c2"><div class="ic">⤴</div><div class="l">Clock Out</div><div class="v" id="m-out">--:--</div></div>
                 <div class="mini c3 wide"><div class="ic">◷</div><div class="l">Working Hours</div><div class="v" id="m-worked">00h 00m</div></div>
               </div>
               <div class="panel">
@@ -259,7 +259,7 @@
         <!-- ===== MY ATTENDANCE (employee) ===== -->
         <div id="page-myatt" class="hidden">
           <div class="page-head"><h1>My Attendance</h1><div class="date">Today's summary</div></div>
-          <div class="panel"><table><thead><tr><th>Date</th><th>Status</th><th>Check In</th><th>Check Out</th><th>Worked</th></tr></thead><tbody id="myatt-rows"></tbody></table><div class="foot" id="myatt-msg"></div></div>
+          <div class="panel"><table><thead><tr><th>Date</th><th>Status</th><th>Clock In</th><th>Clock Out</th><th>Worked</th></tr></thead><tbody id="myatt-rows"></tbody></table><div class="foot" id="myatt-msg"></div></div>
         </div>
 
         <!-- ===== MY PROFILE (everyone) ===== -->
@@ -495,11 +495,11 @@
       const dot=$('st-dot'), txt=$('st-text'), btn=$('act-btn'); dot.className='dot'; btn.disabled=false;
       // Status pill shows the derived day status (Present / Late / Absent).
       // Button toggles on the live "currently clocked in" flag.
-      let pill = 'Not checked in';
+      let pill = 'Not clocked in';
       if (t.check_in && t.status==='Late') pill = 'Late';
       else if (t.check_in) pill = 'Present';
-      if (t.checked_in){ dot.classList.add('in'); btn.textContent='Check Out'; btn.className='act checkout'; }
-      else { if (t.check_in) dot.classList.add('out'); btn.textContent = t.check_in ? 'Check In again' : 'Check In'; btn.className='act checkin'; }
+      if (t.checked_in){ dot.classList.add('in'); btn.textContent='Clock Out'; btn.className='act checkout'; }
+      else { if (t.check_in) dot.classList.add('out'); btn.textContent = t.check_in ? 'Clock In again' : 'Clock In'; btn.className='act checkin'; }
       txt.textContent = pill;
     }
     $('act-btn').addEventListener('click', doCheck);
@@ -511,7 +511,7 @@
       const body = await getGps();
       try {
         const res = await api(endpoint, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
-        if (res.status===201||res.status===200){ const d=await res.json(); $('hero-msg').className='msg ok'; $('hero-msg').textContent = d.action==='checked_in'?`Checked in at ${d.time} — ${d.status}.`:`Checked out at ${d.time}.`; }
+        if (res.status===201||res.status===200){ const d=await res.json(); $('hero-msg').className='msg ok'; $('hero-msg').textContent = d.action==='checked_in'?`Clocked in at ${d.time} — ${d.status}.`:`Clocked out at ${d.time}.`; }
         else { const e=await res.json().catch(()=>({detail:`HTTP ${res.status}`})); $('hero-msg').className='msg err'; $('hero-msg').textContent=e.detail||'Failed.'; }
         await loadToday(); await loadSummary(); if (ROLE==='admin') loadAdminOverview();
       } catch(e){ if (e.message!=='unauthorized'){ $('hero-msg').className='msg err'; $('hero-msg').textContent='Could not reach the server.'; } }
@@ -525,7 +525,7 @@
       $('worked-chip').textContent=`${s.worked_days} day${s.worked_days===1?'':'s'} clocked in`; } catch {} }
 
     async function loadMyAtt(){ $('myatt-msg').textContent=''; const tb=$('myatt-rows'); tb.innerHTML=''; if(!TODAY) await loadToday();
-      if(!TODAY || !TODAY.check_in){ $('myatt-msg').textContent='Not checked in today yet.'; return; }
+      if(!TODAY || !TODAY.check_in){ $('myatt-msg').textContent='Not clocked in today yet.'; return; }
       const hrs=Math.floor(TODAY.worked_minutes/60), mins=TODAY.worked_minutes%60;
       const worked=`${String(hrs).padStart(2,'0')}h ${String(mins).padStart(2,'0')}m`;
       const tr=document.createElement('tr');
@@ -673,29 +673,38 @@
 
     /* ---------- Brand logo (flame-in-hexagon) ---------- */
     const LOGO_SVG = `
-<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Daily Pulse logo">
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Daily Pulse logo">
   <defs>
-    <linearGradient id="dp-flame" x1="300" y1="820" x2="720" y2="220" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1769c4"/>
-      <stop offset="0.55" stop-color="#1f8f9e"/>
+    <linearGradient id="dp-flame" x1="160" y1="430" x2="360" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1b74c9"/>
+      <stop offset="0.5" stop-color="#1c8f9c"/>
       <stop offset="1" stop-color="#2fae63"/>
     </linearGradient>
-    <linearGradient id="dp-hex" x1="150" y1="150" x2="880" y2="880" gradientUnits="userSpaceOnUse">
+    <linearGradient id="dp-hex" x1="80" y1="70" x2="440" y2="450" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#d7dde3"/>
+      <stop offset="1" stop-color="#d9dfe5"/>
     </linearGradient>
   </defs>
   <!-- hexagon plate -->
-  <polygon points="512,40 894,260 894,700 512,920 130,700 130,260"
-           fill="url(#dp-hex)" stroke="#12283f" stroke-width="40" stroke-linejoin="round"/>
-  <!-- flame -->
-  <path d="M560 210 C560 360 690 430 690 580 C690 700 610 775 512 775 C408 775 330 695 330 585
-           C330 505 378 470 410 430 C430 520 470 500 470 440 C470 360 520 300 560 210 Z"
+  <polygon points="256,24 448,134 448,378 256,488 64,378 64,134"
+           fill="url(#dp-hex)" stroke="#132a40" stroke-width="22" stroke-linejoin="round"/>
+  <!-- outer flame: single smooth closed teardrop with a small tongue notch -->
+  <path d="M268 108
+           C268 180 322 206 342 262
+           C360 312 352 364 322 396
+           C300 420 272 432 256 432
+           C210 432 170 396 164 346
+           C159 306 178 276 206 250
+           C214 288 236 286 236 250
+           C236 198 250 150 268 108 Z"
         fill="url(#dp-flame)"/>
   <!-- inner droplet -->
-  <path d="M512 520 C560 575 585 615 585 668 C585 724 544 760 512 760 C480 760 439 724 439 668
-           C439 615 464 575 512 520 Z"
-        fill="#5cb531"/>
+  <path d="M256 268
+           C286 304 300 330 300 358
+           C300 388 280 408 256 408
+           C232 408 212 388 212 358
+           C212 330 226 304 256 268 Z"
+        fill="#64b83a"/>
 </svg>`;
 
     function paintLogos(){
