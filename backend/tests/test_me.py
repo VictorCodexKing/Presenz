@@ -50,10 +50,6 @@ def test_one_tap_checkin_then_checkout_flow(client):
     assert r1.status_code == 201, r1.text
     assert r1.json()["status"] == "checked_in"
 
-    # Double check-in rejected
-    r2 = client.post("/api/v1/me/checkin", headers=_auth(t), json={})
-    assert r2.status_code == 409
-
     # Status now checked_in
     today = client.get("/api/v1/me/today", headers=_auth(t)).json()
     assert today["status"] == "checked_in"
@@ -69,19 +65,38 @@ def test_one_tap_checkin_then_checkout_flow(client):
     assert r3.status_code == 201
     assert r3.json()["status"] == "checked_out"
 
-    # Double check-out rejected
-    r4 = client.post("/api/v1/me/checkout", headers=_auth(t), json={})
-    assert r4.status_code == 409
-
     today2 = client.get("/api/v1/me/today", headers=_auth(t)).json()
     assert today2["status"] == "checked_out"
     assert today2["check_out"] is not None
 
 
-def test_checkout_before_checkin_rejected(client):
+def test_free_toggle_checkin_after_checkout_restores_checked_in(client):
+    """Option A: the button is never locked. Checking in again after an accidental
+    checkout restores 'checked_in' and keeps the original (earliest) check-in time."""
+    t = _login(client, "emp@test.local", "emp-pw")
+
+    client.post("/api/v1/me/checkin", headers=_auth(t), json={})
+    first_in = client.get("/api/v1/me/today", headers=_auth(t)).json()["check_in"]
+
+    # Accidental checkout
+    client.post("/api/v1/me/checkout", headers=_auth(t), json={})
+    assert client.get("/api/v1/me/today", headers=_auth(t)).json()["status"] == "checked_out"
+
+    # Check in again — always allowed, back to checked_in
+    r = client.post("/api/v1/me/checkin", headers=_auth(t), json={})
+    assert r.status_code == 201
+    after = client.get("/api/v1/me/today", headers=_auth(t)).json()
+    assert after["status"] == "checked_in"
+    # Earliest arrival is preserved as the In time.
+    assert after["check_in"] == first_in
+
+
+def test_checkout_without_checkin_is_allowed(client):
+    """Free toggle: checkout no longer requires a prior check-in (returns 201)."""
     t = _login(client, "emp@test.local", "emp-pw")
     r = client.post("/api/v1/me/checkout", headers=_auth(t), json={})
-    assert r.status_code == 409
+    assert r.status_code == 201
+    assert r.json()["status"] == "checked_out"
 
 
 def test_summary_counts_only_clocked_in_days(client):

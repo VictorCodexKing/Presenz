@@ -5,7 +5,7 @@ All endpoints are scoped to the current user — no admin privileges, no access 
 """
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -66,12 +66,8 @@ def check_in(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> CheckEventOut:
-    today = me_service.today_status(db, current_user)
-    if today.status in ("checked_in", "checked_out"):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Already checked in today.",
-        )
+    # Free toggle: always allowed. Recording another ARRIVAL after an accidental checkout
+    # restores "checked in" (In = earliest arrival of the day, so the original In is kept).
     rec = me_service.record_event(
         db, current_user, event_type="ARRIVAL",
         latitude=body.latitude, longitude=body.longitude, accuracy=body.accuracy,
@@ -85,17 +81,7 @@ def check_out(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> CheckEventOut:
-    today = me_service.today_status(db, current_user)
-    if today.status == "not_checked_in":
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="You must check in before checking out.",
-        )
-    if today.status == "checked_out":
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Already checked out today.",
-        )
+    # Free toggle: always allowed (Out = latest departure of the day).
     rec = me_service.record_event(
         db, current_user, event_type="DEPARTURE",
         latitude=body.latitude, longitude=body.longitude, accuracy=body.accuracy,

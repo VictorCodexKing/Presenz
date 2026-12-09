@@ -77,12 +77,21 @@ def today_status(db: Session, user: User) -> TodayStatus:
         _to_local(r.event_timestamp, tz) for r in records if r.event_type == "DEPARTURE"
     )
 
+    # In = earliest arrival of the day; Out = latest departure of the day.
     first_in = arrivals[0] if arrivals else None
     last_out = departures[-1] if departures else None
 
-    if first_in is None:
+    # Status reflects the MOST RECENT action (free-toggle model): checking in again after an
+    # accidental checkout returns to "checked in". Ties (same timestamp) resolve to the event
+    # ordering in `records`; in practice toggles are seconds apart.
+    last_event = max(
+        records,
+        key=lambda r: r.event_timestamp,
+        default=None,
+    )
+    if last_event is None:
         status = "not_checked_in"
-    elif last_out is None:
+    elif last_event.event_type == "ARRIVAL":
         status = "checked_in"
     else:
         status = "checked_out"
