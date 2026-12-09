@@ -3,13 +3,14 @@
 Creates:
   - One office in Kuala Lumpur with a 50 m radius geofence.
   - One admin user.
-  - One employee user assigned to that office.
+  - Three employee users (Jauhanur, Fatih, Victor) assigned to that office.
 
 Run after migrations (from backend/):
 
     python -m app.db.seed
 
-Re-running is safe: existing rows (matched by email / office name) are left untouched.
+Re-running is safe: existing rows (matched by email / office name) are left untouched,
+but a missing full_name on an existing user is backfilled.
 Default passwords are for local dev only; change them in any real environment.
 """
 from __future__ import annotations
@@ -24,11 +25,20 @@ SEED_OFFICE_LAT = 3.157764
 SEED_OFFICE_LNG = 101.711861
 SEED_OFFICE_RADIUS = 50
 
-SEED_ADMIN_EMAIL = "admin@trinitytech.local"
-SEED_ADMIN_PASSWORD = "Admin#12345"
+SEED_ADMIN = {
+    "email": "admin@trinitytech.local",
+    "username": "admin",
+    "full_name": "Admin",
+    "password": "Admin#12345",
+    "role": "admin",
+}
 
-SEED_EMPLOYEE_EMAIL = "employee@trinitytech.local"
-SEED_EMPLOYEE_PASSWORD = "Employee#12345"
+SEED_EMPLOYEES = [
+    {"email": "jauhanur@trinitytech.local", "username": "jauhanur", "full_name": "Jauhanur"},
+    {"email": "fatih@trinitytech.local", "username": "fatih", "full_name": "Fatih"},
+    {"email": "victor@trinitytech.local", "username": "victor", "full_name": "Victor"},
+]
+EMPLOYEE_PASSWORD = "Employee#12345"
 
 
 def run() -> None:
@@ -52,20 +62,23 @@ def run() -> None:
 
         _ensure_user(
             db,
-            email=SEED_ADMIN_EMAIL,
-            username="admin",
-            password=SEED_ADMIN_PASSWORD,
-            role="admin",
+            email=SEED_ADMIN["email"],
+            username=SEED_ADMIN["username"],
+            full_name=SEED_ADMIN["full_name"],
+            password=SEED_ADMIN["password"],
+            role=SEED_ADMIN["role"],
             office_id=office.id,
         )
-        _ensure_user(
-            db,
-            email=SEED_EMPLOYEE_EMAIL,
-            username="employee",
-            password=SEED_EMPLOYEE_PASSWORD,
-            role="employee",
-            office_id=office.id,
-        )
+        for emp in SEED_EMPLOYEES:
+            _ensure_user(
+                db,
+                email=emp["email"],
+                username=emp["username"],
+                full_name=emp["full_name"],
+                password=EMPLOYEE_PASSWORD,
+                role="employee",
+                office_id=office.id,
+            )
 
         db.commit()
         print("[seed] done.")
@@ -73,21 +86,27 @@ def run() -> None:
         db.close()
 
 
-def _ensure_user(db, *, email, username, password, role, office_id) -> None:
+def _ensure_user(db, *, email, username, full_name, password, role, office_id) -> None:
     existing = db.query(User).filter(User.email == email).one_or_none()
     if existing is not None:
-        print(f"[seed] user '{email}' already exists ({existing.id})")
+        # Backfill full_name on pre-existing rows so the console shows a name.
+        if not existing.full_name:
+            existing.full_name = full_name
+            print(f"[seed] backfilled full_name for '{email}'")
+        else:
+            print(f"[seed] user '{email}' already exists ({existing.id})")
         return
     user = User(
         email=email,
         username=username,
+        full_name=full_name,
         password_hash=hash_password(password),
         role=role,
         office_id=office_id,
         is_active=True,
     )
     db.add(user)
-    print(f"[seed] created {role} user '{email}'")
+    print(f"[seed] created {role} user '{email}' ({full_name})")
 
 
 if __name__ == "__main__":

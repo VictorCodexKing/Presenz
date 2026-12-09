@@ -37,6 +37,13 @@ class Settings(BaseSettings):
     default_radius_meters: int = Field(default=50)
     max_accuracy_meters: float = Field(default=30.0)
 
+    # --- Work schedule (used to classify on-time / late / absent) ---
+    # Stored UTC timestamps are converted to this offset before applying the rules.
+    timezone_offset_hours: int = Field(default=8)  # Malaysia time (UTC+8)
+    work_start_hour: int = Field(default=9)         # 09:00 — arrivals after this are "late"
+    work_start_minute: int = Field(default=0)
+    work_end_hour: int = Field(default=18)          # 18:00 — informational
+
     # --- Storage ---
     storage_backend: str = Field(default="local")  # "local" | "minio"
     storage_local_dir: str = Field(default="storage/uploads")

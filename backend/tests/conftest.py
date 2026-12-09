@@ -58,6 +58,7 @@ def seeded(db_session):
     admin = User(
         email="admin@test.local",
         username="admin",
+        full_name="Admin",
         password_hash=hash_password("admin-pw"),
         role="admin",
         office_id=office.id,
@@ -65,6 +66,7 @@ def seeded(db_session):
     employee = User(
         email="emp@test.local",
         username="emp",
+        full_name="Emp Tester",
         password_hash=hash_password("emp-pw"),
         role="employee",
         office_id=office.id,

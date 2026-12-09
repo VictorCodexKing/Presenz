@@ -1,4 +1,4 @@
-"""Admin router: export finalized attendance records (admin-only)."""
+"""Admin router: overview, employee list, and export (admin-only)."""
 import csv
 import io
 from datetime import date, datetime, time, timezone
@@ -10,9 +10,36 @@ from sqlalchemy.orm import Session
 from app.core.deps import require_admin
 from app.db.base import get_db
 from app.models import AttendanceRecord, User
+from app.schemas.admin import EmployeeOut, OverviewOut
 from app.schemas.attendance import AttendanceRecordOut
+from app.services.overview_service import compute_overview
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.get("/overview", response_model=OverviewOut)
+def overview(
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+) -> OverviewOut:
+    """Headline counts + today's per-employee attendance for the dashboard."""
+    ov = compute_overview(db)
+    return OverviewOut.model_validate(ov, from_attributes=True)
+
+
+@router.get("/employees", response_model=list[EmployeeOut])
+def list_employees(
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+) -> list[EmployeeOut]:
+    """All active employee accounts, for the Employees page."""
+    users = (
+        db.query(User)
+        .filter(User.role == "employee", User.is_active.is_(True))
+        .order_by(User.full_name.asc())
+        .all()
+    )
+    return [EmployeeOut.model_validate(u, from_attributes=True) for u in users]
 
 _CSV_COLUMNS = [
     "client_event_id",

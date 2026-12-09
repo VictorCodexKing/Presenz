@@ -6,14 +6,17 @@ def test_root_serves_dashboard_html(client):
     assert res.status_code == 200
     assert "text/html" in res.headers["content-type"]
     body = res.text
-    assert "Presenz" in body
-    assert "Attendance Admin" in body
-    assert "/api/v1" in body
+    # Console shell markers.
+    assert "Company workspace" in body
+    assert "Overview" in body
+    assert "Employees" in body
+    assert "Today's attendance" in body
+    # Wired to the real endpoints.
+    assert "/admin/overview" in body
+    assert "/admin/employees" in body
     assert "/admin/export" in body
     assert "auth/login" in body
-    # QR card wiring present
     assert "checkin-qr" in body
-    assert "Employee check-in" in body
 
 
 def test_checkin_page_served(client):
