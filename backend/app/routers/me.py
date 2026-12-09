@@ -5,7 +5,7 @@ All endpoints are scoped to the current user.
 """
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from calendar import monthrange
@@ -15,6 +15,8 @@ from app.core.config import settings
 from app.core.deps import get_current_user
 from app.db.base import get_db
 from app.models import LeaveRequest, User
+from app.core.security import hash_password, verify_password
+from app.schemas.admin import ChangePasswordIn
 from app.schemas.leave import CalendarDay, LeaveRequestIn, LeaveRequestOut
 from app.schemas.me import (
     CheckEventIn,
@@ -89,6 +91,19 @@ def check_out(
         latitude=body.latitude, longitude=body.longitude, accuracy=body.accuracy,
     )
     return CheckEventOut(action="checked_out", status=row.status, time=_local_hhmm(row.time_out))
+
+
+@router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(
+    body: ChangePasswordIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> None:
+    """Self-service password change: verify current password, then set the new one."""
+    if not verify_password(body.current_password, current_user.password_hash):
+        raise HTTPException(status_code=400, detail="Current password is incorrect.")
+    current_user.password_hash = hash_password(body.new_password)
+    db.commit()
 
 
 @router.get("/calendar", response_model=list[CalendarDay])

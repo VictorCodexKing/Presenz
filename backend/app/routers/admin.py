@@ -14,7 +14,14 @@ from fastapi import HTTPException
 from app.core.deps import require_admin
 from app.db.base import get_db
 from app.models import AttendanceRecord, Holiday, LeaveRequest, User
-from app.schemas.admin import EmployeeOut, OverviewOut
+from app.core.security import hash_password
+from app.schemas.admin import (
+    EmployeeCreate,
+    EmployeeOut,
+    EmployeeUpdate,
+    OverviewOut,
+    PasswordResetIn,
+)
 from app.schemas.attendance import AttendanceRecordOut
 from app.schemas.leave import (
     HolidayIn,
@@ -203,3 +210,86 @@ def decide_leave(
     item = LeaveRequestOut.model_validate(req, from_attributes=True)
     item.employee_name = req.user.full_name if req.user else None
     return item
+
+
+# ---------------------------------------------------------------------------
+# Employee management (admin): create / update / deactivate / reset password
+# ---------------------------------------------------------------------------
+
+def _employee_or_404(db: Session, user_id: str) -> User:
+    u = db.get(User, user_id)
+    if u is None:
+        raise HTTPException(status_code=404, detail="User not found.")
+    return u
+
+
+@router.post("/employees", response_model=EmployeeOut, status_code=201)
+def create_employee(
+    body: EmployeeCreate,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+) -> EmployeeOut:
+    # Uniqueness checks up front for clear errors (DB also enforces them).
+    if db.query(User).filter(User.email == body.email).first():
+        raise HTTPException(status_code=409, detail="A user with that email already exists.")
+    if body.username and db.query(User).filter(User.username == body.username).first():
+        raise HTTPException(status_code=409, detail="A user with that username already exists.")
+
+    # New employees inherit the admin's office so geofence works out of the box.
+    user = User(
+        full_name=body.full_name,
+        email=body.email,
+        username=body.username,
+        password_hash=hash_password(body.password),
+        role=body.role,
+        office_id=admin.office_id,
+        is_active=True,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return EmployeeOut.model_validate(user, from_attributes=True)
+
+
+@router.patch("/employees/{user_id}", response_model=EmployeeOut)
+def update_employee(
+    user_id: str,
+    body: EmployeeUpdate,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+) -> EmployeeOut:
+    user = _employee_or_404(db, user_id)
+
+    if body.email and body.email != user.email:
+        if db.query(User).filter(User.email == body.email).first():
+            raise HTTPException(status_code=409, detail="A user with that email already exists.")
+        user.email = body.email
+    if body.username is not None and body.username != user.username:
+        if body.username and db.query(User).filter(User.username == body.username).first():
+            raise HTTPException(status_code=409, detail="A user with that username already exists.")
+        user.username = body.username or None
+    if body.full_name is not None:
+        user.full_name = body.full_name
+    if body.role is not None:
+        user.role = body.role
+    if body.is_active is not None:
+        # Guard: an admin cannot deactivate their own account (avoid lock-out).
+        if user.id == admin.id and body.is_active is False:
+            raise HTTPException(status_code=400, detail="You cannot deactivate your own account.")
+        user.is_active = body.is_active
+
+    db.commit()
+    db.refresh(user)
+    return EmployeeOut.model_validate(user, from_attributes=True)
+
+
+@router.post("/employees/{user_id}/reset-password", status_code=204)
+def reset_employee_password(
+    user_id: str,
+    body: PasswordResetIn,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+) -> None:
+    user = _employee_or_404(db, user_id)
+    user.password_hash = hash_password(body.new_password)
+    db.commit()
